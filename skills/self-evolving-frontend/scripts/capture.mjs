@@ -4,6 +4,7 @@ import { realpathSync, statSync, readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { observe } from './observe.mjs'
 import { inspect } from './inspect.mjs'
+import { visualReview } from './visual.mjs'
 import { measureCSS } from './proof.mjs'
 
 export function localFile(path) {
@@ -87,8 +88,18 @@ export function address(input) {
   return url
 }
 
-export async function capture({ url, selector = 'body', theme = 'light', probes = [], exclude }) {
+export async function capture({
+  url,
+  selector = 'body',
+  theme = 'light',
+  probes = [],
+  exclude,
+  widths = [1280, 390],
+  review = false,
+  screenshots = true
+}) {
   const target = address(url)
+  const views = {}
   const issues = []
   const evidence = []
   if (!['light', 'dark', 'both'].includes(theme)) throw Error('Use --theme light, dark or both.')
@@ -97,7 +108,7 @@ export async function capture({ url, selector = 'body', theme = 'light', probes 
   const browser = await launch()
   try {
     for (const color of theme === 'both' ? ['light', 'dark'] : [theme]) {
-      for (const width of [1280, 390]) {
+      for (const width of widths) {
         const key = width + '/' + color
         const context = await browser.newContext({
           colorScheme: color,
@@ -132,6 +143,11 @@ export async function capture({ url, selector = 'body', theme = 'light', probes 
             throw Error('Choose a smaller visible region with --selector.')
           frames[key] = await root.evaluate(observe)
           issues.push(...(await root.evaluate(inspect)).map((item) => ({ ...item, frame: key })))
+          if (review) {
+            const result = await root.evaluate(visualReview)
+            views[key] = result.summary
+            issues.push(...result.issues.map((item) => ({ ...item, frame: key })))
+          }
           if (probes.length)
             evidence.push(
               ...(await root.evaluate(measureCSS, { probes, exclude })).map((item) => ({
@@ -139,8 +155,10 @@ export async function capture({ url, selector = 'body', theme = 'light', probes 
                 frame: key
               }))
             )
-          if (!frames[key].length) throw Error('No supported visible elements in ' + selector + ' at ' + key)
-          images[key] = (await root.screenshot({ animations: 'disabled', type: 'png' })).toString('base64')
+          if (!review && !frames[key].length)
+            throw Error('No supported visible elements in ' + selector + ' at ' + key)
+          if (screenshots)
+            images[key] = (await root.screenshot({ animations: 'disabled', type: 'png' })).toString('base64')
           const repeat = await root.evaluate(observe)
           if (JSON.stringify(repeat) !== JSON.stringify(frames[key])) {
             throw Error('The page changed during capture. Use a stable fixture and a specific --selector.')
@@ -153,5 +171,5 @@ export async function capture({ url, selector = 'body', theme = 'light', probes 
   } finally {
     await browser.close()
   }
-  return { frames, images, issues, evidence }
+  return { frames, images, issues, evidence, views }
 }

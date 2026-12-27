@@ -3,6 +3,7 @@ import { Icon } from './fixtures.jsx'
 import { flatCSS } from '../skills/self-evolving-frontend/scripts/css.mjs'
 import { infer, audit } from '../skills/self-evolving-frontend/scripts/engine.mjs'
 import { family } from '../skills/self-evolving-frontend/scripts/transfer.mjs'
+import { revise } from '../skills/self-evolving-frontend/scripts/revision.mjs'
 
 const inks = [
   ['Vermilion', '#ff582e'],
@@ -237,10 +238,16 @@ export function Studio({ ExportDialog }) {
   const [raw, setRaw] = useState(false)
   const dialog = useRef(null)
   const [rejected, setRejected] = useState([])
-  const suggestions = project(
-    2,
-    [...first, ...second].filter((r) => !rejected.includes(indexOf(r)))
-  )
+  const [defaults, setDefaults] = useState([])
+  const proposed = [...first, ...second].filter((r) => !rejected.includes(indexOf(r)))
+  const disputes = project(2, proposed).conflicts
+  const approved = proposed.filter((r) => r.origin === 'home' || !defaults.includes(indexOf(r)))
+  for (const index of defaults) {
+    const prior = first.find((r) => indexOf(r) === index)
+    const change = second.find((r) => indexOf(r) === index)
+    revise(approved, [{ ...change, from: prior.to }])
+  }
+  const suggestions = project(2, approved)
   const last = stage === 2
   const enabled = suggestions.hits.filter((h) => !excluded.includes(h.index))
   const ticket = original.map((value, i) => (excluded.includes(i) ? value : suggestions.values[i]))
@@ -265,12 +272,14 @@ export function Studio({ ExportDialog }) {
   }
   function back(to) {
     setRaw(false)
+    setDefaults([])
     setStage(to)
     const list = to === 0 ? first : second
     setEdits(original.map((v, i) => list.find((r) => indexOf(r) === i)?.to ?? v))
   }
   function restart() {
     setStage(0)
+    setDefaults([])
     setRaw(false)
     setEdits(original)
     setFirst([])
@@ -278,7 +287,7 @@ export function Studio({ ExportDialog }) {
     setExcluded([])
     setRejected([])
   }
-  const retained = [...first, ...second].filter((r) => enabled.some((h) => h.index === indexOf(r)))
+  const retained = approved.filter((r) => enabled.some((h) => h.index === indexOf(r)))
   return (
     <>
       <main className="studio">
@@ -297,13 +306,13 @@ export function Studio({ ExportDialog }) {
               </React.Fragment>
             ))}
           </div>
-          <h1>{['Edit the site.', 'Keep this look?', 'What stuck?'][stage]}</h1>
+          <h1>{['Edit the site.', 'Keep this look?', 'Review the tickets page.'][stage]}</h1>
           <p>
             {
               [
                 'Change the home page. The skill will try your edits on the program.',
                 'These changes came from the home page. Keep them or make a different choice.',
-                'The ticket page uses the choices that carried over. Turn any of them off.'
+                'Choose which edits to keep in your skill.'
               ][stage]
             }
           </p>
@@ -357,17 +366,44 @@ export function Studio({ ExportDialog }) {
                     <span>
                       <b>{c.name}</b> · {c.picks.find((p) => p[1] === rule.to)?.[0]}
                       <small>
-                        {examples === 2
-                          ? 'Home and program'
-                          : rule.origin === 'program'
-                            ? 'Program only'
-                            : 'Home only'}
+                        {defaults.includes(index)
+                          ? 'New default'
+                          : examples === 2
+                            ? 'Home and program'
+                            : rule.origin === 'program'
+                              ? 'Program only'
+                              : 'Home only'}
                       </small>
                     </span>
                   </label>
                 )
               })}
-              {[...suggestions.conflicts, ...rejected].map((i) => (
+              {[...disputes].map((i) => {
+                const c = choices[i]
+                const label = (rules) =>
+                  c.picks.find((p) => p[1] === rules.find((r) => indexOf(r) === i).to)[0]
+                const active = defaults.includes(i)
+                return (
+                  <div className="exception" key={i}>
+                    <b>{c.name}</b>
+                    <p>
+                      Home uses {label(first)}. Program uses {label(second)}.
+                    </p>
+                    <button
+                      className="link"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setRaw(false)
+                        setExcluded(excluded.filter((k) => k !== i))
+                        setDefaults(active ? defaults.filter((k) => k !== i) : [...defaults, i])
+                      }}
+                    >
+                      {active ? 'Undo new default' : 'Use ' + label(second) + ' as default'}
+                    </button>
+                  </div>
+                )
+              })}
+              {rejected.map((i) => (
                 <p className="exception" key={i}>
                   {choices[i].name} differed between pages. Kept the original.
                 </p>

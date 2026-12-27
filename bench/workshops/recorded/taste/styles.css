@@ -1,0 +1,165 @@
+:root {
+  --sun: #ffca35;
+  --black: #191915;
+  --sheet: #fffdf7;
+  --ticket: #fff0b8;
+  color: var(--black);
+  background: var(--sheet);
+  font-family: Arial, Helvetica, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p, ul { margin: 0 }
+ul { padding: 0; list-style: none }
+[hidden] { display: none !important }
+button, input { font: inherit; color: inherit; cursor: pointer }
+button { background: none; padding: 0; border: none; min-height: 44px }
+button[aria-disabled=true] { cursor: default }
+:focus-visible { outline: 3px solid #144da3; outline-offset: 3px }
+.skip:not(:focus), .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.skip:focus { position: absolute; padding: 1rem; background: white; z-index: 3 }
+.frame { width: min(91%, 80rem); margin-inline: auto }
+.poster { background: var(--sun); border-bottom: 2px solid }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 2%; padding-block: 1.3rem }
+.masthead { min-width: 0 }
+h1 { font-size: clamp(3.4rem, 9.9vw, 9rem); letter-spacing: -.064em; line-height: 1; margin-left: -.047em }
+.details { display: flex; flex-wrap: wrap; gap: .2em 0; font-size: clamp(1rem, 1.56vw, 1.45rem); letter-spacing: -.03em; margin-top: .8em }
+.details time { font-weight: 700; margin-right: .65em }
+.details span::before { content: '✳'; margin-right: .65em }
+.print { display: block; width: 38%; flex: none }
+.page { display: grid; grid-template-columns: minmax(0,1fr) 27%; align-items: start; gap: 5%; margin-top: clamp(2rem,3.6vw,3.4rem) }
+aside { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; z-index: 1 }
+.ticket { background: var(--ticket); padding: 1.45rem; position: relative }
+.ticket::after {
+  content: ''; position: absolute; inset: 100% 0 auto; height: .5rem;
+  background: linear-gradient(135deg,var(--ticket) 50%,transparent 51%) left top / 1rem 100%,
+              linear-gradient(225deg,var(--ticket) 50%,transparent 51%) left top / 1rem 100%;
+}
+h2 { font-size: clamp(1.65rem, 2.55vw, 2.25rem); line-height: 1.15; letter-spacing: -.055em }
+#plan-label { display: flex; align-items: center; gap: .35em; font-size: 1.65rem }
+#plan-label svg { width: .78em; flex: none }
+.summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .35em; margin-top: 1rem; border-block: 1.5px solid; padding-block: .75rem }
+.summary strong { font-size: 1.5rem; letter-spacing: -.04em }
+.plan-body { max-height: 55dvh; overflow: auto }
+#choices li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: .9rem; border-bottom: 1px dashed #897b4e }
+#choices p { font-size: .9rem; margin-top: .2rem }
+#storage, #changes { font-size: .95rem; line-height: 1.48; margin-top: 1rem }
+.remove { font-size: 1.6rem; flex: 0 0 44px; border-radius: 50% }
+.remove:focus-visible { outline-offset: -3px }
+.toolbar, #tracks, .toggle { display: flex; align-items: center; flex-wrap: wrap }
+.toolbar { gap: 1rem 1.5rem; padding-bottom: 1.3rem; border-bottom: 2px solid }
+.toolbar h2 { margin-right: auto }
+#tracks { gap: .15rem }
+#tracks button { padding-inline: .9rem; font-weight: 600; border-radius: 2rem }
+#tracks button[aria-pressed=true] { background: var(--black); color: white }
+.toggle { gap: .55em; cursor: pointer; min-height: 44px }
+input { margin: 0; accent-color: var(--black); width: 1.15em; height: 1.15em }
+#sessions li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0,1fr) 6.25rem 6.5rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.55rem 0;
+  border-bottom: 1px solid #b6b4a9;
+}
+.hours { font-size: 1.08rem; letter-spacing: -.02em; font-weight: 600 }
+h3 { font-size: clamp(1.24rem, 1.67vw, 1.57rem); letter-spacing: -.04em; line-height: 1.15 }
+.workshop p { margin-top: .45rem; display: flex; align-items: center; flex-wrap: wrap; gap: .25em .8em; color: #504f46 }
+.track { display: flex; align-items: center; gap: .35em; color: var(--black); font-weight: 600 }
+.track::before { content: ''; width: .95em; height: .95em; background: #2457ad; transform: rotate(-12deg) }
+.track[data-art=Clay]::before { background: #ce4529; border-radius: 50% }
+.track[data-art=Fibre]::before { background: repeating-linear-gradient(135deg, #207153 0 16%, transparent 16% 27%); transform: none }
+.workshop p.reason { color: #9c321c; font-weight: 600; font-size: .94rem }
+.reason:empty { display: none }
+.rate { text-align: right }
+.rate strong { display: block; font-size: 1.2rem; letter-spacing: -.03em }
+.rate span { font-size: .9rem; color: #504f46 }
+.add { font-weight: bold; border: 1.5px solid; border-radius: 2rem; padding: .4rem }
+.add::before { content: '+'; margin-right: .3em; font-size: 1.25em; line-height: 1 }
+.add:disabled { color: #77766e; background: #f2f0ea; border-color: #b6b4a9 }
+.add.chosen { background: var(--sun); border-color: var(--sun) }
+.add.chosen::before { content: '✓'; font-size: 1em }
+#empty { padding: 2rem 0 }
+#reset { text-decoration: underline; font-weight: bold }
+footer { font-size: .95rem; padding: 2rem 0; color: #504f46 }
+@media (hover:hover) {
+  .remove:hover, #tracks button[aria-pressed=false]:hover { background: #0001 }
+  .add[aria-disabled=false]:hover { color: white; background: var(--black) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .add, #tracks button { transition: background-color .15s, color .15s }
+  #choices li { animation: appear .18s ease-out }
+  @keyframes appear { from { transform: translateY(-4px); opacity: .5 } }
+}
+@media (max-width: 70rem) {
+  .page { gap: 3% }
+  .ticket { padding: 1rem }
+  #sessions li { grid-template-columns: 6.5rem minmax(0,1fr) 6rem 5.6rem; gap: .8rem }
+  .hours { font-size: 1rem }
+  #tracks button { padding-inline: .62rem }
+  .toolbar { column-gap: .85rem }
+}
+@media (max-width: 58rem) {
+  .page { display: block; margin-top: 0 }
+  aside { top: 0; margin: 0 -4.94% 1.75rem }
+  .ticket { padding: .85rem 4.5% }
+  .ticket-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem }
+  #plan-label { font-size: 1.35rem }
+  .summary { margin: 0; border: none; padding: 0; gap: .6rem }
+  .summary strong { font-size: 1.25rem }
+  .plan-body { max-height: 27dvh }
+  #storage, #changes { margin-top: .4rem; font-size: .875rem; line-height: 1.3 }
+  #choices li { padding-block: .5rem; border-top: 1px dashed #897b4e; border-bottom: none }
+  #choices { margin-top: .35rem }
+  #choices:empty { display: none }
+  #programme, #programme button, input { scroll-margin-top: calc(31dvh + 5rem) }
+  .print { width: 35% }
+}
+@media (max-width: 43rem) {
+  .heading { position: relative; padding-block: 1rem }
+  .masthead { width: 100% }
+  h1 { font-size: 12vw }
+  .details { max-width: 66% }
+  .print { width: 34%; position: absolute; right: 0; top: 1.3rem }
+  .details { display: grid; font-size: .93rem; margin-top: .55em; gap: 0 }
+  .details span::before { display: none }
+  .toolbar { gap: .4rem; padding-bottom: .7rem }
+  #tracks { order: 3; width: 100%; margin-left: -.15rem }
+  #tracks button { padding-inline: .95rem }
+  #sessions li { grid-template-columns: minmax(0,1fr) minmax(5.5rem,auto); padding: 1.05rem 0; gap: .42rem .75rem }
+  .hours { grid-column: 1; grid-row: 1; font-size: .94rem }
+  .workshop { grid-column: 1; grid-row: 2; align-self: start }
+  .rate { grid-column: 2; grid-row: 1; align-self: start; position: relative }
+  .rate strong { font-size: 1.05rem }
+  .rate span { position: absolute; top: 100%; right: 0; width: 100%; font-size: .82rem }
+  .add { grid-column: 2; grid-row: 2; align-self: end; margin-top: 1.25rem; font-size: .95rem }
+  .workshop p { font-size: .925rem }
+}
+@media (max-width: 25rem) {
+  .print { width: 32% }
+  #tracks button { padding-inline: .68rem }
+}
+@media (max-width: 21rem) {
+  .summary { font-size: .87rem; width: 100% }
+  .summary strong { font-size: 1.05rem }
+  .plan-body { max-height: 23dvh }
+  .print { display: none }
+  h1 { font-size: 16vw }
+  .details { max-width: 100% }
+  #sessions li { display: flex; flex-direction: column; align-items: stretch }
+  .rate { display: flex; gap: .65em; flex-wrap: wrap; align-items: center; text-align: left }
+  .rate span { position: static; width: auto }
+  .add { align-self: stretch; margin-top: .25rem }
+}
+@media (max-height: 30rem) {
+  aside { position: static }
+  .plan-body { max-height: none }
+}

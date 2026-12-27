@@ -12,6 +12,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createHash, randomBytes } from 'node:crypto'
 import { active, slot } from './engine.mjs'
+export { revise } from './revision.mjs'
 
 export const id = () => randomBytes(4).toString('hex')
 
@@ -115,6 +116,7 @@ export function learn(rules, candidates, projectKey = '') {
       const source = projectKey + 'screen:' + candidate.origin
       candidate.seen = [...new Set([...prior.flatMap((r) => r.seen ?? []), source])].slice(-32)
       if (prior.length) candidate.feedback = prior.at(-1).feedback
+      if (prior.at(-1)?.previous) candidate.previous = prior.at(-1).previous
     }
     for (const old of overlap) {
       old.frames = old.frames.filter((frame) => !candidate.frames.includes(frame))

@@ -159,6 +159,28 @@ test('three pages share only consistent decisions and preserve ticket interactio
   assert.doesNotMatch(text, /Georgia|background-color/)
 })
 
+test('a revised default updates the preview and exported skill, and can be undone', async (t) => {
+  const { page, click, css } = await open(t, 390)
+  await click('Website')
+  await click('Rose')
+  await click('Try on program')
+  await click('Lime')
+  await click('Try on tickets')
+  await click('Use Lime as default')
+  assert.equal(await css('.passes figure', 'backgroundColor'), 'rgb(214, 234, 80)')
+  await click('View SKILL.md')
+  assert.match(await page.locator('pre').innerText(), /#ff582e or #f6b9d2 → #d6ea50/)
+  await page.keyboard.press('Escape')
+  await click('Undo new default')
+  assert.equal(await css('.passes figure', 'backgroundColor'), 'rgb(255, 88, 46)')
+  assert.equal(await page.getByRole('checkbox').count(), 0)
+  await click('Program')
+  await click('Rose')
+  await click('Try on tickets')
+  assert.equal(await page.locator('.exception').count(), 0)
+  assert.equal(await page.getByRole('checkbox').count(), 1)
+})
+
 test('the code playground checks the third component without running pasted JSX', async (t) => {
   const { page, click } = await open(t, 390)
   await click('Your code')

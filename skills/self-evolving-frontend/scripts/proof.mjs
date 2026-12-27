@@ -19,6 +19,7 @@ export function probes(rules) {
         tag: selector.split(/[ >]/).at(-1),
         frames,
         property: rule.property,
+        previous: rule.previous ?? [],
         from: rule.from,
         to: rule.to
       }
@@ -82,7 +83,11 @@ export function measureCSS(root, { probes, exclude }) {
       if (probe.property === 'font-weight' && value === '400')
         value = 'normal' === probe.to || 'normal' === probe.from ? 'normal' : value
       if (normalize(value) === normalize(probe.to)) row.matched++
-      else if (normalize(value) === normalize(probe.from)) row.repeated++
+      else if (
+        normalize(value) === normalize(probe.from) ||
+        probe.previous.some((s) => normalize(s) === normalize(value))
+      )
+        row.repeated++
       else row.other++
     }
     evidence.push(row)

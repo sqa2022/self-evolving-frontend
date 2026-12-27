@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Open Yard · Workshop programme · Wren Works, Leeds</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./classes.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="print" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z" transform="rotate(-9 12 12) scale(.92)" transform-origin="center"/>
+    </symbol>
+    <symbol id="clay" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M2 4h20a10 9 0 0 1-20 0m1 10h18a9 7 0 0 1-18 0"/>
+    </symbol>
+    <symbol id="fibre" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="3" d="M2 6Q5 1 12 6t10 0M2 12q3-5 10 0t10 0M2 18q3-5 10 0t10 0"/>
+    </symbol>
+  </svg>
+  <header>
+    <h1>
+      <span class="sr">Open Yard</span>
+      <svg viewBox="0 0 630 123" aria-hidden="true" fill="currentColor">
+        <path fill-rule="evenodd" d="M47 3C17 3 1 22 1 52s16 49 46 49 46-19 46-49S77 3 47 3Zm0 23c12 0 17 9 17 26S59 78 47 78 30 69 30 52s5-26 17-26ZM99 28h25v8c7-8 14-10 22-10 18 0 29 16 29 37s-12 38-30 38c-9 0-16-4-20-9v30H99zm38 18c-8 0-13 7-13 17s5 17 13 17 12-7 12-17-4-17-12-17ZM253 70h-49c1 9 6 13 14 13 6 0 10-2 13-7l21 8q-10 17-35 17c-24 0-39-15-39-37s15-38 38-38q39 0 37 44Zm-49-15h24q-1-12-12-12t-12 12Z"/>
+        <path d="M258 28h25v9q9-11 23-11 23 0 23 25v48h-26V58q0-11-9-11t-10 12v40h-26zM351 5h31l16 36 17-36h30l-34 59v35h-28V64z"/>
+        <path transform="translate(20 0)" fill-rule="evenodd" d="M407 50q3-24 35-24 34 0 34 27v46h-24l-1-7q-7 9-22 9-24 0-24-21 0-18 25-22l19-3q3-12-9-12-8 0-10 9Zm42 19q-20 1-20 9 0 6 8 6 13 0 12-15ZM483 28h24v12q7-15 23-14v25q-21-3-21 16v32h-26z"/>
+        <path fill-rule="evenodd" d="M575 4v95h-25v-8q-7 10-20 10c-19 0-30-16-30-38 0-21 11-37 29-37q13 0 20 9V4zm-38 42q-12 0-12 17t12 17q13 0 13-17t-13-17Z" transform="translate(52 0)"/>
+      </svg>
+    </h1>
+    <svg class="bird" viewBox="0 0 204 132" aria-hidden="true">
+      <path fill="var(--red)" d="M3 48l27-10Q45 10 72 24c16 9 20 32 58 32L173 0l9 5-19 37 28-31 7 7-29 39 31-23 4 11-53 47Q83 133 42 81L28 52z"/>
+      <circle cx="50" cy="37" r="4.5" fill="currentColor"/>
+      <path fill="currentColor" d="M64 54Q89 58 111 66T158 70Q95 121 64 54Z"/>
+      <path stroke="var(--paper)" stroke-width="3" fill="none" d="M77 64q24 14 58 12M88 77q16 8 32 6"/>
+      <path stroke="currentColor" stroke-width="4" fill="none" d="M75 100l-6 21H55m46-19-3 19H84"/>
+      <path fill="currentColor" d="m4 49 25-11-1 14z"/>
+    </svg>
+    <div class="place">
+      <time datetime="2027-09-18">Saturday 18 September 2027</time>
+      <p>Open studio at Wren Works, Leeds</p>
+    </div>
+  </header>
+  <main>
+    <aside aria-label="Your workshop plan">
+      <div class="summary">
+        <h2>My plan</h2><a href="#choices">My plan<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v15m-7-7 7 7 7-7"/></svg></a>
+        <span><b data-count>0</b> chosen</span>
+        <strong data-total>£0</strong>
+      </div>
+      <div id="choices" tabindex="-1">
+        <h2>My plan</h2>
+        <ol id="plan"></ol>
+        <p id="empty">Add a workshop to start your plan.</p>
+        <p class="note" id="storage">Your plan stays on this device. It doesn’t reserve a place.</p>
+        <p id="changes" hidden></p>
+        <a class="back" href="#programme">Back to workshops</a>
+      </div>
+    </aside>
+    <section id="programme" tabindex="-1" aria-labelledby="heading">
+      <h2 id="heading">Workshops</h2>
+      <div class="filters">
+        <div id="tracks" role="group" aria-label="Filter by track"></div>
+        <label><input type="checkbox" data-available>Hide full</label>
+      </div>
+      <ol id="sessions"></ol>
+      <p id="no-matches" hidden>No workshops match. Try another track or untick “Hide full”.</p>
+    </section>
+  </main>
+  <div class="sr" role="status" aria-live="polite" aria-atomic="true" id="status"></div>
+  <template id="listing">
+    <li>
+      <div class="hours"><strong></strong><span></span></div>
+      <div class="details">
+        <h3></h3>
+        <p class="byline"><span class="tutor"></span><span class="track"></span></p>
+        <p class="conflict" hidden></p>
+      </div>
+      <div class="cost"><b></b><span></span></div>
+      <button class="add" type="button"><svg aria-hidden="true" viewBox="0 0 20 20"><path/></svg><span></span></button>
+    </li>
+  </template>
+  <template id="choice">
+    <li>
+      <div><span></span><h3></h3></div>
+      <button type="button">Remove</button>
+    </li>
+  </template>
+</body>
+</html>

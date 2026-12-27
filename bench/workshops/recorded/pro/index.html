@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Yard · Wren Works, Leeds · 18 September 2027</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./classes.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#programme">Skip to workshops</a>
+  <header>
+    <div class="mast">
+      <p class="kicker"><svg width="38" height="24" viewBox="0 0 38 24" aria-hidden="true"><path fill="currentColor" d="M0 23V9L10 3v6l10-6v6l10-6v6h2V0h5v23H24v-8h-5v8z"/></svg>One-day open studio</p>
+      <h1>Open Yard</h1>
+      <p class="info"><time datetime="2027-09-18">Saturday 18 September 2027</time> <span>Wren Works, Leeds</span></p>
+    </div>
+    <svg class="art" aria-hidden="true" viewBox="0 0 520 236" fill="currentColor">
+      <defs>
+        <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="2" cy="2" r=".85"/></pattern>
+        <path id="jar" d="M-45 18L42 15Q34 48 49 58C107 95 71 169 44 194L-36 198C-74 159-96 105-49 66Q-31 51-45 18"/>
+        <path id="petal" d="M-6 0L-18-54-9-83 9-85 13-60 6 0"/>
+        <clipPath id="ball"><circle r="71"/></clipPath>
+        <filter id="edge" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency=".36" numOctaves="3" result="p"/>
+          <feDisplacementMap in="SourceGraphic" in2="p" scale="2.5" xChannelSelector="R" yChannelSelector="B"/>
+        </filter>
+      </defs>
+      <g filter="url(#edge)">
+        <g transform="translate(126 110) rotate(-12)">
+          <g class="print">
+            <use href="#petal"/><use href="#petal" transform="rotate(30)"/>
+            <use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(90)"/>
+            <use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(150)"/>
+            <use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(210)"/>
+            <use href="#petal" transform="rotate(240)"/><use href="#petal" transform="rotate(270)"/>
+            <use href="#petal" transform="rotate(300)"/><use href="#petal" transform="rotate(330)"/>
+            <circle r="39"/>
+          </g>
+          <circle r="27" fill="url(#dots)"/>
+        </g>
+        <g transform="translate(32 145) rotate(-35)">
+          <path d="M-7 26V51Q-7 56 0 56H105V24M50 54V92" stroke="currentColor" stroke-width="6" fill="none"/>
+          <path d="M40 73L62 73L60 86C75 148 28 148 42 86Z"/>
+          <path d="M0 3L95 1Q108 1 104 45L3 48Q-5 26 0 3Z"/>
+          <path d="M9 8L8 37M18 8L68 7" fill="none" stroke="var(--paper)" stroke-width="3"/>
+        </g>
+        <g transform="translate(258 13) rotate(4)">
+          <path d="M35 63C119 3 127 127 56 134" fill="none" stroke="var(--clay)" stroke-width="18"/>
+          <use href="#jar" class="clay"/>
+          <use href="#jar" fill="url(#dots)" opacity=".3"/>
+          <ellipse cx="-1" cy="15" rx="45" ry="8"/>
+          <path d="M-44 28Q0 36 41 26M-43 39Q8 48 40 36M-74 113q18 -35 36 0t38 0t38 0t38 0M-70 138q17 -34 34 0t36 0t36 0t36 0" stroke="currentColor" fill="none" stroke-width="7"/>
+          <path d="M-59 91L-34 67L-50 88Z" fill="var(--paper)"/>
+        </g>
+        <g transform="translate(402 149)">
+          <path d="M-50 -118L14 -30M-3 -127L36 -24" fill="none" stroke="currentColor" stroke-width="7"/>
+          <circle cx="-50" cy="-118" r="10"/><circle cx="-3" cy="-127" r="10"/>
+          <path d="M30 56C85 100 64 22 101 59" fill="none" stroke="var(--fibre)" stroke-width="6"/>
+          <circle r="78" class="fibre"/>
+          <g clip-path="url(#ball)" stroke="var(--paper)" fill="none" stroke-width="4">
+            <path d="M-25 81Q-21 -12 78 -35M-14 81Q-7 5 78 -24M-2 81Q4 12 79 -12M10 81Q19 25 79 1M22 81Q35 36 79 13M34 81Q43 53 79 26M47 81Q52 62 79 40"/>
+            <path d="M-79 -26Q-24 -22 -12 28M-79 -14Q-35 -12 -18 41M-79 -2Q-45 2 -22 55M-79 10Q-52 14 -33 66M-79 22Q-59 28 -44 71M-79 34L-54 69"/>
+            <path d="M-77 -32Q-14 -22 6 -78M-41 -25Q-3 -25 17 -79M-31 -18Q0 -16 29 -78M-23 -12Q16 -14 41 -77M-16 -5Q20 -5 56 -77M-10 4Q25 3 68 -71M-48 -43Q-22 -42 -9 -79M-41 -55L-25 -76"/>
+          </g>
+        </g>
+        <path d="M172 19l16 13m3-29 7 23M455 70l19-24m-7 38 31-13" stroke="currentColor" stroke-width="6"/>
+      </g>
+    </svg>
+  </header>
+  <main>
+    <section id="programme" tabindex="-1" aria-labelledby="heading">
+      <h2 id="heading">Workshops <sup id="shown"></sup></h2>
+      <div class="filters">
+        <div id="tracks" role="group" aria-label="Filter by track"></div>
+        <label><input type="checkbox" data-available> Hide full</label>
+      </div>
+      <ol id="sessions"></ol>
+      <p id="empty" hidden>No workshops match these filters. Try another track or show full sessions.</p>
+    </section>
+    <aside aria-labelledby="plan" class="ticket">
+      <h2 id="plan" tabindex="-1">My plan <svg aria-hidden="true" width="25" height="31" viewBox="0 0 25 31"><path d="M3 2h19v26l-9.5-7L3 28Z" stroke="currentColor" fill="none" stroke-width="3"/></svg></h2>
+      <a class="summary" href="#plan"><b>My plan ↗</b> <span><strong data-count>0</strong> chosen</span> <strong data-total>£0</strong></a>
+      <p id="hint">Use <b>+ Add</b> to put a workshop on your plan.</p>
+      <ol id="chosen"></ol>
+      <p id="note">Saved on this device. Adding a workshop doesn’t reserve a place.</p>
+      <a href="#programme" class="back">Back to workshops ↑</a>
+    </aside>
+  </main>
+  <div role="status" aria-atomic="true" class="sr"></div>
+</body>
+</html>

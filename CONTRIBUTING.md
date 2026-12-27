@@ -28,4 +28,8 @@ When upgrading `@babel/parser` or esbuild, run `npm run parser` to regenerate th
 
 The installed folder must work without this repository's node_modules for source-only tasks. Keep the two license copies identical.
 
+Run `npm run sequence` after changing how rules are saved or recalled. Run `node tools/review-example.mjs` to inspect a local review of the sample table and `npm run workshops` for the five recorded planners. Both write to `out/`. Leave original submissions unchanged.
+
+For a release, update the version in the package, lockfile and plugin manifest. Stage new skill files before packaging. `npm run package` uses Python 3.10+ and Git to archive the tracked skill files, checks them in a temporary project, then writes the ZIP, offline demo and checksums under `dist/`. Python is only needed for packaging.
+
 When reporting a bug, include the command, Node and browser versions, and the expected and actual rule. Recreate the problem with sample data. Keep draft files, private UI screenshots and local paths out of public issues.

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Yard · Workshop programme · Wren Works, Leeds</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="classes.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#programme">Skip to workshops</a>
+  <header class="poster">
+    <div class="frame heading">
+      <div class="masthead">
+        <h1>Open Yard</h1>
+        <div class="details">
+          <time datetime="2027-09-18">Saturday 18 September 2027</time>
+          <span>Wren Works, Leeds</span>
+        </div>
+      </div>
+      <svg class="print" viewBox="0 0 500 225" fill="currentColor" aria-hidden="true">
+        <!-- A cut-paper brayer leaving a swathe of ink -->
+        <g transform="rotate(-19 95 120)">
+          <path d="M7 203 12 84 63 70 127 87 125 162 120 201 118 181 114 208 108 211 105 198 103 210 98 207 95 164 93 206 88 210 86 200 82 209 73 208 70 187 69 210 59 208 54 212 43 209 41 188 37 210 30 209 28 178 23 210 17 208 17 186 13 199Z"/>
+          <path d="M2 86 3 75 128 72 129 88Z" fill="var(--sun)"/>
+          <path d="M-4 58 2 57 2 32 69 32" fill="none" stroke="currentColor" stroke-width="6"/>
+          <path d="M138 65 140 34 67 33" fill="none" stroke="currentColor" stroke-width="6"/>
+          <path d="M53 39 52 9Q53 -1 57 -6L80 -5Q84 -2 82 39Z"/>
+          <path d="M10 47Q15 42 19 42L118 43Q134 47 129 68L125 78 16 76Q5 76 10 47ZM4 55 8 54 9 65 4 64ZM129 56 139 55 139 66 128 66Z"/>
+          <path fill="var(--sun)" d="M16 69Q9 50 19 48L103 50 20 54ZM59 24 59 3 63 1ZM20 156 23 90 24 119ZM78 142 83 89 83 115ZM44 183 49 116 47 166ZM108 148 112 96 112 133Z"/>
+        </g>
+        <!-- Faceted stoneware with a leafy cutting -->
+        <path d="M200 92 267 89 260 119Q309 139 305 173 301 199 277 219L194 220Q171 202 165 179 161 149 208 118Z"/>
+        <path d="M204 100 264 98M204 111 261 109M187 139 207 154 223 135 244 153 260 135 284 151 291 144M173 169Q230 164 298 167M178 182 292 180M187 197 286 194M199 210 272 207" fill="none" stroke="var(--sun)" stroke-width="5"/>
+        <path d="M225 100Q226 45 185 12M237 101Q240 39 290 17" stroke="currentColor" stroke-width="5" fill="none"/>
+        <path d="M206 34Q172 36 163 2 193 -1 206 34ZM213 46Q200 17 224 6 239 30 213 46ZM223 73Q193 76 183 47 215 48 223 73ZM266 34Q261 3 306 0 304 32 266 34ZM247 61Q227 39 248 18 262 39 247 61ZM244 75Q257 48 298 52 280 82 244 75Z"/>
+        <!-- Two knitting needles and a wound ball of yarn -->
+        <path d="M371 135 414 26M397 133 475 57" fill="none" stroke="currentColor" stroke-width="8"/>
+        <path d="M397 26Q402 9 414 8 431 10 429 24 425 40 410 39 397 37 397 26ZM461 50Q465 34 479 36 496 38 493 53 491 67 476 68 463 66 461 50Z"/>
+        <path d="M380 209Q332 228 326 168C316 122 347 83 391 81 439 77 476 109 474 150 475 190 440 219 400 218Z"/>
+        <g fill="none" stroke="var(--sun)" stroke-width="5">
+          <path d="M333 171Q366 125 444 109M337 183Q367 140 455 120M345 193Q380 149 461 132M356 202Q388 158 467 144M372 210Q397 173 465 157"/>
+          <path d="M338 119Q365 108 403 122M347 106Q379 99 423 116M366 95Q395 90 435 109M332 134Q352 121 388 130M330 150Q348 134 370 139M394 212Q403 201 401 182M413 210Q421 195 416 174M431 202Q435 188 429 168M448 192Q449 176 442 164"/>
+        </g>
+        <path d="M376 208C323 234 327 191 305 211" stroke="currentColor" stroke-width="6" fill="none"/>
+        <path d="M320 20 334 43 345 17 347 46 369 38 350 57 366 73 342 67 333 86 328 63 305 66 322 51 306 37 326 43Z"/>
+      </svg>
+    </div>
+  </header>
+
+  <main class="frame page">
+    <aside aria-labelledby="plan-label">
+      <div class="ticket">
+        <div class="ticket-header">
+          <h2 id="plan-label">
+            <svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 2H17V21L10 16 3 21Z"/>
+            </svg>My plan
+          </h2>
+          <div class="summary"><span><span data-count>0</span> <span id="unit">workshops</span></span><strong data-total>£0</strong></div>
+        </div>
+        <div class="plan-body">
+          <ul id="choices"></ul>
+          <p id="storage">Your plan stays on this device. Adding a workshop doesn’t reserve a place.</p>
+          <p id="changes" hidden></p>
+        </div>
+      </div>
+    </aside>
+    <section id="programme" aria-labelledby="workshops-title" tabindex="-1">
+      <div class="toolbar">
+        <h2 id="workshops-title">Workshops</h2>
+        <div id="tracks" role="group" aria-label="Filter by track"></div>
+        <label class="toggle"><input type="checkbox" data-available> Hide full</label>
+      </div>
+      <ul id="sessions"></ul>
+      <p id="empty" hidden>No workshops match these filters. <button id="reset">Show all workshops</button></p>
+    </section>
+  </main>
+  <footer class="frame">Open Yard · One-day open studio at Wren Works, Leeds</footer>
+  <div role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+</body>
+</html>

@@ -82,7 +82,7 @@ export function resolvePreference(rules, item, property, frame) {
   const pool = local.length ? local : relevant
   const exact = pool.filter((r) => r.role === item.role)
   const matching = exact.length ? exact : pool
-  const starting = matching.filter((r) => r.from === value)
+  const starting = matching.filter((r) => r.from === value || r.previous?.includes(value))
   const destination = matching.filter((r) => r.to === value)
   if (!starting.length && destination.length) return { ...summarize(destination), kind: 'kept' }
   // A recognized value in one example may be a regression in another.

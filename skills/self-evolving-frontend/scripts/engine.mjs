@@ -103,7 +103,7 @@ export function match(item, rule) {
   if (rule.property === helper) return item.help === 'echo' ? 'repeat' : 'skip'
   if (target(item, rule.property) !== rule.role) return 'skip'
   const value = item.styles[rule.property]
-  if (value === rule.from) return 'repeat'
+  if (value === rule.from || rule.previous?.includes(value)) return 'repeat'
   if (value === rule.to) return 'kept'
   return 'skip'
 }
@@ -150,6 +150,10 @@ export function audit(rules, captures) {
 
 export function title(rule) {
   if (rule.note) return rule.note
+  if (rule.previous?.length)
+    return (
+      rule.role + ' · ' + rule.property + '  ' + [...rule.previous, rule.from].join(' or ') + ' → ' + rule.to
+    )
   if (rule.property === helper) return 'Omit hints that only repeat a field label.'
   if (rule.role.startsWith('Utility ') || rule.role.startsWith('CVA ')) {
     return rule.role.replace(/^Utility /, '') + ' · ' + rule.from + ' → ' + rule.to
@@ -186,9 +190,11 @@ export function active(history, topic, surface) {
   for (const rule of history.toReversed()) {
     if (rule.topic !== topic) continue
     const frames = rule.frames.filter((frame) => {
-      const id = JSON.stringify([slot(rule), frame])
-      if (claimed.has(id)) return false
-      claimed.add(id)
+      const slots = [rule.from, ...(rule.previous ?? [])].map((from) =>
+        JSON.stringify([slot({ ...rule, from }), frame])
+      )
+      if (slots.some((id) => claimed.has(id))) return false
+      for (const id of slots) claimed.add(id)
       return true
     })
     if (frames.length && !score(rule).paused && rule.feedback?.[surface] !== 'no') {

@@ -16,6 +16,7 @@ import * as sessions from './sessions.mjs'
 import { report } from './report.mjs'
 import { setup } from './setup.mjs'
 import { probes } from './proof.mjs'
+import { reviewPage, widthsFor } from './review.mjs'
 
 const help = `Self-Evolving Frontend
 
@@ -27,17 +28,21 @@ Run from your project root. Use a topic like tables, settings or billing.
   finish TOPIC FILES... --on SCREEN [--replace] [--strict]
   accept TOPIC IDS... [--context TEXT]
   reject TOPIC IDS...
+  revise TOPIC IDS...
+  preview TOPIC IDS... [--revise]
   skip TOPIC IDS...
   mark TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN]
   learn TOPIC [--diff] [--rule TEXT --except TEXT]
   learn TOPIC --from REVISION FILES... [--on SCREEN] [--diff]
   learn TOPIC --before OLD.css NEW.css [--on SCREEN] [--diff]
-  keep TOPIC ID... [--context TEXT] [--personal]
+  keep TOPIC ID... [--context TEXT] [--personal | --revise]
   discard TOPIC
   recall TOPIC [--on SCREEN]
   check TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN] [--strict]
   check TOPIC FILES... --patch OUTPUT.patch
   check TOPIC --url URL [--selector CSS] [--exclude CSS]
+  review TOPIC --url URL [--widths 390,768,1280] [--selector CSS] [--theme both] [--report] [--strict]
+  clear-review TOPIC
   feedback ID yes|no --on SCREEN [--personal]
   list [--personal]
   forget ID [--personal]
@@ -79,12 +84,12 @@ function diff(oldFiles, newFiles) {
   }
 }
 
-async function sample({ files, url, selector, theme, probes, exclude }) {
+async function sample({ files, url, selector, theme, probes, exclude, widths, review, screenshots }) {
   if (!url && !files.length) throw Error('Choose component files or pass --url for a rendered component.')
   const sources = sourceFiles(files)
   const warnings = []
   const view = url
-    ? await capture({ url, selector, theme, probes, exclude })
+    ? await capture({ url, selector, theme, probes, exclude, widths, review, screenshots })
     : { frames: sourceFrames(sources, warnings), images: {} }
   return { ...view, sources, warnings }
 }
@@ -105,6 +110,9 @@ function find(rules, id) {
 }
 
 const options = {
+  widths: { type: 'string' },
+  report: { type: 'boolean' },
+  revise: { type: 'boolean' },
   exclude: { type: 'string' },
   write: { type: 'boolean' },
   patch: { type: 'string' },
@@ -155,10 +163,14 @@ export async function run(argv) {
       : opt.before
         ? 'rule except diff on before'
         : 'rule except diff',
-    keep: 'personal context',
+    keep: 'personal context revise',
+    preview: 'revise',
+    revise: '',
     discard: '',
     recall: 'on',
     check: 'url selector theme on strict patch exclude',
+    review: 'url selector theme on strict exclude widths report',
+    'clear-review': '',
     feedback: 'on personal',
     list: 'personal',
     forget: 'personal',
@@ -186,6 +198,18 @@ export async function run(argv) {
   )
     throw Error('Check arguments with --help.')
   const topic = arg
+  const reviewFile = resolve(paths.dir, topic + '.review.html')
+  if (cmd === 'clear-review') {
+    if (rest.length) throw Error('Use clear-review TOPIC.')
+    await db.locked(paths, async () => db.clear(reviewFile))
+    return send({ topic }, 'Removed the local review for ' + topic + '.')
+  }
+  if (cmd === 'review' && (!opt.url || rest.length))
+    throw Error('Use review TOPIC --url URL with a local fixture.')
+  if (cmd === 'preview') {
+    const result = sessions.preview(paths, topic, rest, opt.revise)
+    return send(result, sessions.describePreview(result))
+  }
   if (cmd === 'brief') {
     const data = sessions.brief(paths, topic, opt.on)
     return send(data, sessions.summary(data))
@@ -202,7 +226,7 @@ export async function run(argv) {
         .join('\n') || 'No ' + scope + ' preferences.'
     )
   }
-  if (['recall', 'check', 'export', 'finish'].includes(cmd)) {
+  if (['recall', 'check', 'export', 'finish', 'review'].includes(cmd)) {
     const rules = db.recall(paths, topic, opt.on)
     if (cmd === 'recall')
       return send(rules, [readable(rules), ...patterns(rules).map(explainPattern)].join('\n'))
@@ -227,8 +251,17 @@ export async function run(argv) {
       sources,
       warnings,
       issues = [],
+      views,
+      images,
       evidence = []
-    } = await sample({ ...opt, files: rest, probes: opt.url ? probes(rules) : [] })
+    } = await sample({
+      ...opt,
+      files: rest,
+      probes: opt.url ? probes(rules) : [],
+      review: cmd === 'review',
+      widths: cmd === 'review' ? widthsFor(opt.widths) : undefined,
+      screenshots: !!opt.report
+    })
     const results = audit(rules, frames)
     const lines = []
     for (const measurement of evidence) {
@@ -288,7 +321,7 @@ export async function run(argv) {
         .filter((f) => ['review', 'conflict', 'conditional'].includes(f.kind)).length +
       evidence.filter((e) => e.other).length
     const coverage = { observed, matched, unresolved }
-    if (!observed) warnings.push('Nothing was inspected. An empty result cannot verify the screen.')
+    if (!observed) warnings.push('No comparable styles. An empty result cannot verify the screen.')
     if (rules.length && !total && !matched && !unresolved)
       warnings.push('None of the saved values matched. Review the rendered screen.')
     if (opt.strict && (total || issues.length)) process.exitCode = 2
@@ -306,8 +339,40 @@ export async function run(argv) {
         lines.push('Saved style observations for ' + opt.on + '.')
       })
     }
+    if (cmd === 'review') {
+      for (const [frame, v] of Object.entries(views)) {
+        lines.push(
+          frame +
+            '  ' +
+            issues.filter((i) => i.frame === frame).length +
+            ' findings · ' +
+            v.measured +
+            ' contrast samples · ' +
+            v.skipped +
+            ' skipped' +
+            (v.limited ? ' · scan limit reached' : '')
+        )
+      }
+      if (opt.report) {
+        await db.locked(paths, async () =>
+          db.save(reviewFile, reviewPage({ topic, summary: views, images, issues, results, evidence }))
+        )
+        lines.push('Local report  ' + pathToFileURL(reviewFile).href)
+      }
+    }
     return send(
-      { total, results, patch, coverage, warnings, issues, saved, evidence },
+      {
+        total,
+        results,
+        patch,
+        coverage,
+        warnings,
+        issues,
+        saved,
+        evidence,
+        views,
+        report: opt.report ? reviewFile : undefined
+      },
       [
         results
           .map(
@@ -317,7 +382,7 @@ export async function run(argv) {
           .join('\n') || 'No matching preferences.',
         ...lines,
         ...warnings,
-        ...issues.map((i) => i.frame + '  ' + i.message)
+        ...issues.map((i) => i.frame + '  ' + i.message + (i.locator ? '  ' + i.locator : ''))
       ].join('\n')
     )
   }
@@ -333,7 +398,7 @@ export async function run(argv) {
       const result = sessions.handoff(paths, topic, opt.on, rest, opt.replace)
       return send(result, ['Saved style observations for ' + opt.on + '.', ...result.warnings].join('\n'))
     }
-    if (cmd === 'accept' || cmd === 'skip' || cmd === 'reject') {
+    if (cmd === 'accept' || cmd === 'skip' || cmd === 'reject' || cmd === 'revise') {
       if (opt.context !== undefined && !plain(opt.context)) throw Error('Use one line for --context.')
       const selected = sessions.resolveChanges(
         paths,
@@ -341,15 +406,18 @@ export async function run(argv) {
         rest,
         cmd === 'accept',
         opt.context,
-        cmd === 'reject'
+        cmd === 'reject',
+        cmd === 'revise'
       )
       return send(
         selected,
-        cmd === 'accept'
-          ? readable(selected)
-          : cmd === 'reject'
-            ? 'Recorded screen exceptions.'
-            : 'Skipped one-off edits.'
+        cmd === 'revise'
+          ? 'Updated the project default. Earlier starting values now point to the new choice.'
+          : cmd === 'accept'
+            ? readable(selected)
+            : cmd === 'reject'
+              ? 'Recorded screen exceptions.'
+              : 'Skipped one-off edits.'
       )
     }
     if (cmd === 'undo') {
@@ -414,12 +482,16 @@ export async function run(argv) {
       if (!rest.length || !previous.candidates)
         throw Error('Learn first, then name the IDs to keep in one command.')
       const chosen = [...new Set(rest)].map((id) => find(previous.candidates, id))
+      sessions.verifyDraft(previous)
       if (opt.context !== undefined) {
         if (!plain(opt.context)) throw Error('Use one line of plain text up to 240 characters for --context.')
         for (const rule of chosen) rule.context = opt.context.trim()
       }
+      if (opt.revise && opt.personal) throw Error('Only project defaults can be revised.')
       db.update(paths, scope, (rules) =>
-        db.learn(rules, chosen, scope === 'personal' ? basename(paths.dir) + '/' : '')
+        opt.revise
+          ? db.revise(rules, chosen)
+          : db.learn(rules, chosen, scope === 'personal' ? basename(paths.dir) + '/' : '')
       )
       discard()
       return send(chosen, 'Saved to ' + scope + ' memory. Cleared the draft.\n' + readable(chosen))
@@ -442,7 +514,7 @@ export async function run(argv) {
     const changes = opt.diff ? diff(baseline.sources, edited.sources) : undefined
     const review = { topic, candidates, warnings, before: baseline.images, after: edited.images }
     db.save(output, report(review))
-    db.save(draft, { settings, baseline, candidates })
+    db.save(draft, { settings, baseline, candidates, stamp: sessions.sourceStamp(edited.sources) })
     return send(
       { candidates, warnings, report: output, changes },
       [changes, readable(candidates), ...warnings, 'Local review  ' + pathToFileURL(output).href]

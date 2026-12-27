@@ -2,7 +2,7 @@
 
 **An Agent Skill that learns from the UI edits you make between tasks.**
 
-You trim the padding in a table from 14px to 8px. The next time you ask your coding agent for a report, it picks up the edit and asks if that spacing should apply to other tables. Once you say yes, it checks the new report against the same rule, even if the class names have changed.
+You trim the padding in a table from 14px to 8px. When you next ask for a report, your coding agent notices the edit. You can see which other tables it would affect before saving the change. If the team later settles on 10px, the agent can catch both older values and leave the finance page alone.
 
 [**Try it in your browser**](https://sqa2022.github.io/self-evolving-frontend/) &nbsp; · &nbsp; [Install as a Codex plugin](#installation-options) &nbsp; · &nbsp; [Offline demo](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/demo.html) &nbsp; · &nbsp; [Read the skill](skills/self-evolving-frontend/SKILL.md) &nbsp; · &nbsp; [Tests on real components](bench/COMPONENTS.md)
 
@@ -12,7 +12,7 @@ npx skills add sqa2022/self-evolving-frontend --agent codex
 
 [![Change the typography and poster ink on a festival home page. See the program inherit the edits and review the ticket page.](docs/studio.gif)](https://sqa2022.github.io/self-evolving-frontend/)
 
-Change the poster ink again on the program page. The ticket page keeps the shared choices and leaves the disputed color alone. Or [try your own React or CSS](https://sqa2022.github.io/self-evolving-frontend/#code). Paste two versions and check a third component. The demo parses the snippets locally without running them.
+Change the poster ink again on the program page. On the tickets page, try setting the new color as the default, undo it, and inspect the exported `SKILL.md`. Or [try your own React or CSS](https://sqa2022.github.io/self-evolving-frontend/#code). Paste two versions and check a third component. The demo parses the snippets locally without running them.
 
 ## Start with a real task
 
@@ -49,6 +49,7 @@ You can ask your agent to add an optional reminder to `AGENTS.md`. The helper pr
 | One approved change from 14px to 8px in `.suites td` | `.builds td` starting at 14px is flagged with the file and line. |
 | Two screens independently favor 8px | A nearby starting value can prompt a review. The helper leaves it out of generated patches. |
 | Two screens favor different values | The original scopes stay separate. The agent sees a conflict on an unfamiliar table. |
+| You explicitly change the default from 8px to 10px | The agent can now flag 14px and 8px. Named exceptions survive. Earlier approvals do not count as votes for 10px. |
 | You reject a preference on another screen | It stops appearing there. Two distinct rejections pause a rule when they outnumber approvals. |
 | A form hint repeats the label | A rendered comparison can recognize the removal. Constraints, shared help, links and errors have separate checks. |
 
@@ -58,7 +59,9 @@ The skill updates its preference rules and the evidence behind them. The install
 
 **Source files.** Compare two files, an edit against Git, or changes since the agent last worked on a page. The bundled parser reads JSX and TypeScript, including event handlers, literal classes in `cn()`, named slots and static `cva()` variants. It also handles plain CSS, simple width queries and literal classes in HTML, Vue, Svelte and Astro. Runtime values and nested CSS need a browser check. For eligible CSS changes the agent can generate a Git patch without editing your files.
 
-**Rendered pages.** Use a trusted local fixture and a stable selector. Playwright captures the same component at 390 and 1280 CSS pixels with light or dark mode. A local HTML review shows both versions. The agent can verify source preferences against computed styles and flag horizontal overflow, broken label references and unnamed controls. The adapter uses Playwright, @playwright/test or playwright-core from your project and a Chromium browser. If needed, install them in that project.
+**Rendered pages.** The agent can check a local page at up to six widths in light and dark mode. It compares saved CSS values to computed styles and checks for overflow, clipped text, broken label references, missing names and low contrast on solid backgrounds. [Open a sample report](https://sqa2022.github.io/self-evolving-frontend/review.html) with two deliberate visual defects and an old spacing value. Screenshots in these reports are opt-in. Side-by-side learning captures use 390 and 1280 CSS pixels.
+
+Browser checks need Playwright, @playwright/test or playwright-core and a Chromium browser. If needed, install them in your app.
 
 ```sh
 npm install -D playwright
@@ -70,6 +73,9 @@ npx playwright install chromium
 [Command guide and storage details](skills/self-evolving-frontend/references/learning.md)
 
 ## What worked in testing
+
+- **One blank page.** Five independent sessions built a working workshop planner. The v0.4 candidate and three other skills cleared all 30 checks and six follow-ups. [Compare the five designs without labels](https://sqa2022.github.io/self-evolving-frontend/workshops.html) or [inspect the task and the original submissions](bench/workshops/README.md).
+- **Changing a default.** In a [scripted sequence](bench/sequence.mjs) the v0.3.0 workflow got 4 of 12 cases right. Explicit replacement got 12. The cases share one history and include renamed tables, a page exception and an unrelated value.
 
 - **Real TSX files.** On 31 previously unseen shadcn/ui components with controlled edits, the first run found and checked 25. The six misses are now covered by regression tests. [Files, misses and replay](bench/COMPONENTS.md)
 - **Two coding sessions.** An agent built a returns queue and then a saved replies editor. All four skills in the comparison passed the same 40 browser checks. [Tasks, submitted files and results](bench/field/README.md)
@@ -95,6 +101,6 @@ npx playwright install chromium
 npm run reports
 ```
 
-The replay generates the reports again and uses the saved agent edits. Run `npm run field` to replay the service desk tasks. Run `npm run demo` to try the site locally, `npm run replay` for a small before-and-after capture, or `npm run check` for the test suite.
+The replay generates the reports again and uses the saved agent edits. Run `npm run field` for the service desk tasks and `npm run workshops` to rebuild the gallery. Run `npm run sequence` for the changed default and `npm run sequence -- --legacy` for v0.3.0 with full Git history. Run `npm run demo` to try the site locally, `npm run replay` for a small before-and-after capture, or `npm run check` for the test suite.
 
 [Contributing](CONTRIBUTING.md) · [MIT + NO CLAUDE license](LICENSE) · [Bundled Babel parser and its MIT notice](skills/self-evolving-frontend/scripts/vendor/babel.mjs)

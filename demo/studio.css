@@ -122,6 +122,15 @@ header {
   padding: 14px 0;
   border-top: 1px solid var(--line);
 }
+.studio .rules .exception p {
+  margin: 6px 0;
+}
+.studio .rules .exception .link {
+  min-height: 44px;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .festival {
   background: #fffefa;
   color: #141411;

@@ -22,7 +22,20 @@ ui accept tables 6b2ffb8e23ec --context "Only in desktop tables."
 ui skip tables 59f13c3d8ac2
 ```
 
-When a pending edit changes a previous project preference on a different screen, confirm its scope. For a screen exception use `ui reject tables ID` with the pending ID. This records negative feedback for the original project rule and avoids learning the reverse as a new default. For a deliberate new default use `accept`, and for a change that means nothing beyond this task use `skip`. Personal rules require separate feedback with `--personal`.
+When a pending edit changes a previous project preference, confirm its scope. For a screen exception use `ui reject tables ID` with the pending ID. This records negative feedback for the original project rule. Use `skip` for a one-off. Personal rules require separate feedback with `--personal`.
+
+### When the default changes
+
+Suppose the team changed table padding from 14px to 8px. After using the tables for a week they want 10px everywhere except finance. The next edit goes from 8px to 10px.
+
+```sh
+ui preview tables ID --revise
+ui revise tables ID
+```
+
+The preview compares recommendations on the current files of other tracked screens in this topic. It skips the teaching screen and reports missing files. It leaves memory and source untouched. Omit `--revise` to preview adding a choice instead. Use source IDs from `brief` or `learn`. Rendered observations and manual notes require separate review.
+
+Use `revise` only for an explicit replacement. It carries over known starting values and named exclusions, drops old approvals, and preserves other breakpoints. Now either 14px or 8px can suggest 10px. The helper retains up to 16 earlier starting values. Replacement requires a named screen and one unambiguous, active project target for the matching role or semantic family, property and views. It refuses conditional notes, conflicting targets and personal rules. For a comparison draft, use `ui keep tables ID --revise`. To restore the previous rules, use `ui undo`.
 
 Use actual IDs from the current brief. If an edit has changed since review, get a fresh brief. Handoffs save selected style values, selectors and relative file paths. They never start a watcher or store screenshots. They cover up to 16 recent screens per project. A new handoff replaces the previous one for that screen or overlapping file set. A pending change needs a decision before handing off those same files again. Run `ui track off` to remove all handoffs for this project.
 
@@ -32,7 +45,7 @@ Use actual IDs from the current brief. If an edit has changed since review, get 
 ui learn forms --before old.tsx new.tsx --on invitations
 ```
 
-Use two files with the same extension in the current app. The helper aligns them as two states of one component. It creates a review draft. Confirm the IDs and use `keep` or `discard` below.
+Use two files with the same extension in the current app. The helper aligns them as two states of one component. It creates a review draft. Confirm the IDs and use `keep` or `discard` below. If the edited source changed after the comparison, refresh the draft with `ui learn forms` and review the new IDs.
 
 ## Already edited a file?
 
@@ -100,12 +113,21 @@ ui undo
 ### Check what the browser painted
 
 ```sh
+ui review forms --url account.html --selector main --widths 320,768,1280 --theme both --report
+ui clear-review forms
+```
+
+Run the first command on a trusted, stable fixture. Choose up to six widths from 280 to 2560 CSS pixels. Without `--report`, review prints measurements and saves no screenshots. With it, open the file URL in the output to inspect the images and follow links to clipped text and low-contrast pairs. The file may contain private data. Each report replaces the previous review for that topic. The second command deletes it. Learning drafts use separate files.
+
+Review samples text on the selected element and its descendants. It lists common type sizes, text colors and row gaps. The contrast check uses the [WCAG 2.2 minimum contrast thresholds](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) for opaque sRGB text and solid ancestor backgrounds. It skips uncertain pairs including gradients, transparency and text shadows. Check overlays, images, placeholder text, focus, interaction states and disabled controls separately. This check samples at most 5,000 elements and reports up to 40 visual findings per view. The output indicates when either limit is reached. `--exclude` applies to the CSS preference probes only.
+
+```sh
 ui check forms --url http://localhost:5173/account --selector main --exclude ".danger" --strict
 ```
 
 For simple CSS selectors the checker first looks for the exact selector. Failing that, it checks matching native elements inside the chosen scope. Results say `selector` or `element` and include the viewport, matches, repeated starting values and other values. CSS media rules apply only at matching widths. For source-to-browser comparisons you can exclude explicitly protected controls using `--exclude`. Check their intended appearance separately. Test intervening breakpoints and intentional variants yourself. The helper flags potential overflow, ambiguous ARIA references and some missing names. It cannot validate a complete interaction or accessibility flow.
 
-`check --strict` exits 2 for repeated starting values or reported browser issues, 3 for unresolved findings, no observed styles or an entirely unmatched set of stored rules, and 1 for command errors. Inspect warnings even on exit 0. A partial match cannot verify other controls.
+Both `check --strict` and `review --strict` exit 2 for repeated starting values or reported browser issues, 3 for unresolved findings, no observed styles or an entirely unmatched set of stored rules, and 1 for command errors. Inspect warnings even on exit 0. A partial match cannot verify other controls.
 
 Each fresh screen gets one vote per rule. Negative feedback excludes that screen. Two distinct negative votes pause the rule when they outnumber positives. A later yes replaces the previous vote on that screen. A project choice takes priority over a personal choice on overlapping views. Add `--personal` to list, feedback, forget or undo to address the personal store. Undo restores the previous revision, including removals, for up to 20 changes per store.
 
