@@ -70,7 +70,7 @@ git apply --check rows.patch
 
 For the same starting value on a renamed component, check reports the file, line, selector and old and new values. Ambiguous classes and pseudo-states stay local. Two independent approved screens with the same target can prompt a review of a nearby starting value. The values must use the same unit and differ by at most a factor of two. Conflicting targets require judgment.
 
-The optional patch contains only unambiguous CSS replacements. It excludes manual notes, contextual rules, new nearby values, utilities, colors, font families and token destinations. The helper leaves application files alone. Check the patch against the actual task before applying it. A matching value inside a media query is conditional evidence only. Verify the boundaries in a browser.
+The optional patch contains only unambiguous CSS replacements. It excludes manual notes, contextual rules, new nearby values, utilities, colors, font families and token destinations. The helper leaves application files alone. In a monorepo the patch paths include the app directory relative to the Git root. Check the patch against the actual task before applying it. A matching value inside a media query is conditional evidence only. Verify the boundaries in a browser.
 
 ## Use and revise
 

@@ -19,6 +19,24 @@ export function eligible(row, match) {
   )
 }
 
+// Git interprets patch paths from the worktree root even when invoked from
+// an app directory. Without this prefix Git can silently skip every hunk.
+function worktreePrefix() {
+  const result = spawnSync('git', ['rev-parse', '--show-prefix'], {
+    encoding: 'utf8',
+    env: { ...process.env, LC_ALL: 'C' },
+    timeout: 10000
+  })
+  if (result.status !== 0) {
+    if (result.status === 128 && /not a git repository/i.test(result.stderr)) return ''
+    throw Error('Git could not resolve the current worktree.')
+  }
+  const prefix = result.stdout.replace(/\r?\n$/, '')
+  if (prefix && (!prefix.endsWith('/') || /[\x00-\x1f\x7f"\\]/.test(prefix)))
+    throw Error('Choose an app directory with a simple path for patch export.')
+  return prefix
+}
+
 export function patchFor(results, sources) {
   const changes = new Map()
   for (const row of results)
@@ -28,13 +46,15 @@ export function patchFor(results, sources) {
       changes.get(match.file).push(match)
     }
   if (!changes.size) return ''
+  const prefix = worktreePrefix()
   const dir = mkdtempSync(join(tmpdir(), 'frontend-patch-'))
   let patch = ''
   try {
     for (const [file, actions] of changes) {
-      const relative = file.split(sep).join('/')
-      if (!/^[a-zA-Z0-9_. /-]+\.css$/.test(relative) || relative.split('/').includes('..'))
+      const local = file.split(sep).join('/')
+      if (!/^[a-zA-Z0-9_. /-]+\.css$/.test(local) || local.split('/').includes('..'))
         throw Error('Choose a simple CSS path for patch export.')
+      const relative = prefix + local
       const original = sources[file]
       let next = original,
         boundary = original.length

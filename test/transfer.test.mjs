@@ -92,6 +92,28 @@ test('literal utility edits work across JSX and Vue, with variants and expressio
   )
 })
 
+test('a patch applies from a nested app even when the repository root has a file with the same name', (t) => {
+  const repo = sandbox(t)
+  execFileSync('git', ['init', '--quiet'], { cwd: repo.cwd })
+  const app = repo.project('app/packages/Team UI')
+  const original = table('builds', 14) + '\n'
+  repo.write('builds.css', original)
+  app.write('suites.css', table('suites', 14))
+  app.run('mark', 'tables', 'suites.css', '--on', 'suites')
+  app.write('suites.css', table('suites', 8))
+  const { candidates } = app.run('learn', 'tables')
+  app.run('keep', 'tables', candidates[0].id)
+  app.write('builds.css', original)
+  app.run('check', 'tables', 'builds.css', '--patch', 'review.patch')
+  execFileSync('git', ['apply', '--check', 'review.patch'], { cwd: app.cwd })
+  execFileSync('git', ['apply', 'review.patch'], { cwd: app.cwd })
+  assert.equal(readFileSync(join(repo.cwd, 'builds.css'), 'utf8'), original)
+  assert.equal(
+    readFileSync(join(app.cwd, 'builds.css'), 'utf8').replaceAll('\r\n', '\n'),
+    table('builds', 8) + '\n'
+  )
+})
+
 test('output is a reviewable Git patch with original line numbers, no source writes, and no unrelated changes', (t) => {
   const app = sandbox(t)
   app.write('first.css', table('suites', 14))
