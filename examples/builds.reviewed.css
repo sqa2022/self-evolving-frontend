@@ -1,0 +1,12 @@
+td {
+  padding-block: var(--space-md);
+}
+@media (min-width: 900px) {
+  td {
+    padding-block: var(--space-xs);
+  }
+  td:not(:first-child),
+  th:not(:first-child) {
+    text-align: right;
+  }
+}

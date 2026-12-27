@@ -1,0 +1,28 @@
+{
+  "name": "self-evolving-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A frontend skill that learns from the edits you make after your coding agent finishes.",
+  "repository": "github:sqa2022/self-evolving-frontend",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "replay": "node tools/replay.mjs",
+    "build": "node tools/build.mjs",
+    "test:browser": "node --test test/browser/*.test.mjs",
+    "demo": "node tools/build.mjs && node tools/serve.mjs",
+    "ui": "node skills/self-evolving-frontend/scripts/ui.mjs",
+    "check": "npm test && npm run build && npm run test:browser"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

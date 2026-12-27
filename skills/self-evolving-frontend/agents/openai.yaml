@@ -1,0 +1,4 @@
+interface:
+  display_name: "Self-Evolving Frontend"
+  short_description: "Learn frontend preferences from your edits"
+  default_prompt: "Use $self-evolving-frontend to build this screen using my previous UI edits."

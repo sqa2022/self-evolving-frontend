@@ -1,0 +1,25 @@
+# Contributing
+
+Start with a correction you made twice. Include a small, fictional component in both states and one similar case where the change would be wrong. A fixture that reproduces a bad suggestion is useful on its own.
+
+Use Node 22 or newer and Git.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run check
+```
+
+`npm test` covers the learner, disk state, CLI and Git comparisons. `npm run build` creates the single-file demo. `npm run test:browser` opens that file, checks the interactive examples and replays the table edit.
+
+## Where to change things
+
+- [observe.mjs](skills/self-evolving-frontend/scripts/observe.mjs) runs inside the preview and Playwright. Keep it self-contained and avoid collecting literal page text.
+- [source.mjs](skills/self-evolving-frontend/scripts/source.mjs) compares simple CSS. Keep pasted content inert.
+- [engine.mjs](skills/self-evolving-frontend/scripts/engine.mjs) infers and checks changes. Add both a transfer test and a counterexample when extending it.
+- [memory.mjs](skills/self-evolving-frontend/scripts/memory.mjs) handles scope and undo. Test new formats with a separate `FRONTEND_MEMORY_HOME`.
+- [demo](demo) uses the same detector as the installed skill. Run `npm run demo` for a local URL.
+
+The installed folder must work without this repository's node_modules for source-only tasks. Keep the two license copies identical.
+
+When reporting a bug, include the command, Node and browser versions, and the expected and actual rule. Recreate the problem with sample data. Keep draft files, private UI screenshots and local paths out of public issues.

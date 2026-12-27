@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+import { parseArgs } from 'node:util'
+import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { resolve, basename } from 'node:path'
+import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import { capture, sourceFiles } from './capture.mjs'
+import { flatCSS } from './source.mjs'
+import { fromGit } from './git.mjs'
+import { infer, audit, title, exception, markdown, score } from './engine.mjs'
+import * as db from './memory.mjs'
+import { report } from './report.mjs'
+
+const help = `Self-Evolving Frontend
+
+Run from your project root. Use a topic like tables, settings or billing.
+  mark TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN]
+  learn TOPIC [--diff] [--rule TEXT --except TEXT]
+  learn TOPIC --from REVISION FILES... [--on SCREEN] [--diff]
+  keep TOPIC ID... [--context TEXT] [--personal]
+  discard TOPIC
+  recall TOPIC [--on SCREEN]
+  check TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN] [--strict]
+  feedback ID yes|no --on SCREEN [--personal]
+  list [--personal]
+  forget ID [--personal]
+  undo [--personal]
+  export TOPIC OUTPUT-DIRECTORY [--on SCREEN]
+  status
+  where
+Use --json for machine-readable results. Mark again with --replace to drop a draft.`
+
+const validate = (name) => {
+  if (!/^[a-z][a-z0-9-]{0,47}$/.test(name ?? '') || /^(?:con|prn|aux|nul|com\d|lpt\d)$/.test(name)) {
+    throw Error('Use a short lowercase name, such as tables or build-history.')
+  }
+  return name
+}
+const summary = (r) => `${r.id}  ${title(r)}  [${r.frames.join(', ')}]`
+const describe = (r) => [summary(r), r.context, exception(r)].filter(Boolean).join('\n  ')
+const readable = (list) => list.map(describe).join('\n') || 'No matching preferences.'
+
+function diff(oldFiles, newFiles) {
+  const dir = mkdtempSync(resolve(tmpdir(), 'frontend-edit-'))
+  try {
+    const out = []
+    for (const [file, data] of Object.entries(oldFiles)) {
+      if (newFiles[file] === data) continue
+      writeFileSync(resolve(dir, 'a'), data)
+      writeFileSync(resolve(dir, 'b'), newFiles[file])
+      const change = spawnSync(
+        'git',
+        ['diff', '--no-index', '--no-ext-diff', '--no-textconv', '--no-color', '--unified=2', '--', 'a', 'b'],
+        { cwd: dir, encoding: 'utf8', maxBuffer: 2000000 }
+      )
+      if (change.status !== 1) throw Error('Git is required for --diff. Retry without this flag.')
+      out.push(file + '\n' + change.stdout.split('\n').slice(4).join('\n'))
+    }
+    return out.join('\n').slice(0, 12000)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+async function sample({ files, url, selector, theme }) {
+  if (!url && !files.length) throw Error('Choose component files or pass --url for a rendered component.')
+  const sources = sourceFiles(files)
+  const view = url
+    ? await capture({ url, selector, theme })
+    : { frames: { source: flatCSS(sources) }, images: {} }
+  return { ...view, sources }
+}
+
+const plain = (s) => !!s?.trim() && s.length <= 240 && !/[\x00-\x1f<>]/.test(s)
+
+function note(topic, rule, except) {
+  if (![rule, except].every(plain)) {
+    throw Error('Supply both --rule and --except as single lines of plain text up to 240 characters.')
+  }
+  return { topic, role: 'review', property: rule, from: '', note: rule, except, frames: ['manual'] }
+}
+
+function find(rules, id) {
+  const rule = rules.find((r) => r.id === id)
+  if (!rule) throw Error('Unknown ID in this scope. Check list or list --personal.')
+  return rule
+}
+
+const options = {
+  ...Object.fromEntries(
+    ['url', 'selector', 'theme', 'on', 'rule', 'except', 'context', 'from'].map((k) => [
+      k,
+      { type: 'string' }
+    ])
+  ),
+  ...Object.fromEntries(
+    ['personal', 'json', 'strict', 'replace', 'diff', 'help'].map((k) => [k, { type: 'boolean' }])
+  )
+}
+
+export async function run(argv) {
+  const {
+    values: opt,
+    positionals: [cmd, arg, ...rest]
+  } = parseArgs({ args: argv, options, allowPositionals: true })
+  if (!cmd || cmd === 'help' || opt.help) return console.log(help)
+  const paths = db.paths()
+  const scope = opt.personal ? 'personal' : 'project'
+  const send = (object, text) => console.log(opt.json ? JSON.stringify(object) : text)
+  if (cmd === 'where')
+    return send({ project: paths.dir, personal: paths.personal }, paths.dir + '\n' + paths.personal)
+  if (cmd === 'status') {
+    const topics = [...new Set(db.all(paths).map((rule) => rule.topic))]
+    const drafts = db.drafts(paths)
+    return send(
+      { topics, drafts },
+      'Topics  ' + (topics.join(', ') || 'none') + '\nDrafts  ' + (drafts.join(', ') || 'none')
+    )
+  }
+  if (opt.on) validate(opt.on)
+  const allowed = {
+    mark: 'url selector theme on replace',
+    learn: opt.from ? 'rule except diff on from' : 'rule except diff',
+    keep: 'personal context',
+    discard: '',
+    recall: 'on',
+    check: 'url selector theme on strict',
+    feedback: 'on personal',
+    list: 'personal',
+    forget: 'personal',
+    undo: 'personal',
+    export: 'on'
+  }
+  if (!Object.hasOwn(allowed, cmd)) throw Error('Unknown command. Run with --help.')
+  for (const option of Object.keys(opt)) {
+    if (option !== 'json' && !allowed[cmd].split(' ').includes(option))
+      throw Error('Unexpected --' + option + ' for ' + cmd)
+  }
+  if (!['feedback', 'forget', 'undo', 'list'].includes(cmd)) validate(arg)
+  if (
+    (['undo', 'list'].includes(cmd) && arg) ||
+    (['feedback', 'export'].includes(cmd) && rest.length !== 1) ||
+    (['learn', 'recall', 'forget', 'discard'].includes(cmd) && rest.length && !opt.from)
+  )
+    throw Error('Check arguments with --help.')
+  const topic = arg
+  if (cmd === 'list') {
+    const { rules } = db.history(paths, scope)
+    return send(
+      rules,
+      rules
+        .map((r) => {
+          const s = score(r)
+          return `${r.topic}  ${summary(r)}  (+${s.yes}/-${s.no})${s.paused ? '  paused' : ''}`
+        })
+        .join('\n') || 'No ' + scope + ' preferences.'
+    )
+  }
+  if (['recall', 'check', 'export'].includes(cmd)) {
+    const rules = db.recall(paths, topic, opt.on)
+    if (cmd === 'recall') return send(rules, readable(rules))
+    if (cmd === 'export') {
+      if (!rules.length) throw Error('No matching preferences to export.')
+      const output = resolve(rest[0])
+      const name = validate(basename(output))
+      if (name.includes('--') || name.endsWith('-'))
+        throw Error('Use a valid skill name such as team-tables.')
+      mkdirSync(output, { recursive: true })
+      const file = resolve(output, 'SKILL.md')
+      writeFileSync(file, markdown(rules, name), { flag: 'wx' })
+      return send({ file, count: rules.length }, 'Wrote ' + file)
+    }
+    const { frames } = await sample({ ...opt, files: rest })
+    const results = audit(rules, frames)
+    const total = results.reduce((n, row) => n + row.repeat, 0)
+    if (opt.strict && total) process.exitCode = 2
+    return send(
+      { total, results },
+      results
+        .map(
+          ({ rule, repeat, kept }) =>
+            `${summary(rule)}  ${repeat ? repeat + ' repeated' : kept ? 'matched' : 'needs review or no matching elements'}`
+        )
+        .join('\n') || 'No matching preferences.'
+    )
+  }
+  await db.locked(paths, async () => {
+    if (cmd === 'undo') {
+      db.undo(paths, scope)
+      return send({ scope }, 'Restored previous ' + scope + ' preferences.')
+    }
+    if (cmd === 'feedback' || cmd === 'forget') {
+      db.update(paths, scope, (rules) => {
+        const rule = find(rules, arg)
+        if (cmd === 'forget') rules.splice(rules.indexOf(rule), 1)
+        else {
+          if (!opt.on || !['yes', 'no'].includes(rest[0])) throw Error('Use feedback ID yes|no --on SCREEN.')
+          if (rule.origin === opt.on)
+            throw Error('Choose a different screen from the example used to teach this edit.')
+          rule.feedback = { ...rule.feedback, [opt.on]: rest[0] }
+        }
+      })
+      return send({ scope, id: arg }, 'Updated ' + scope + ' preferences.')
+    }
+    const draft = paths.draft(topic)
+    const output = paths.report(topic)
+    let previous = db.read(draft)
+    if (cmd === 'learn' && opt.from) {
+      if (previous) throw Error('A draft already exists. Learn from it or discard it first.')
+      previous = fromGit(opt.from, rest, opt.on)
+    }
+    if (cmd === 'mark') {
+      if (previous && !opt.replace)
+        throw Error('A draft already exists. Learn, discard or mark with --replace.')
+      if (!opt.url && (opt.selector || opt.theme)) throw Error('Use --selector or --theme with --url.')
+      const settings = { files: rest, url: opt.url, selector: opt.selector, theme: opt.theme, on: opt.on }
+      const baseline = await sample(settings)
+      db.save(draft, { settings, baseline })
+      db.clear(output)
+      return send(
+        { topic, frames: Object.keys(baseline.frames) },
+        'Saved a local baseline for ' + topic + '.'
+      )
+    }
+    if (!previous) throw Error('No draft for ' + topic + '. Mark a baseline first.')
+    function discard() {
+      db.clear(draft)
+      db.clear(output)
+    }
+    if (cmd === 'discard') {
+      discard()
+      return send({ topic }, 'Removed draft and previews for ' + topic + '.')
+    }
+    if (cmd === 'keep') {
+      if (!rest.length || !previous.candidates)
+        throw Error('Learn first, then name the IDs to keep in one command.')
+      const chosen = [...new Set(rest)].map((id) => find(previous.candidates, id))
+      if (opt.context !== undefined) {
+        if (!plain(opt.context)) throw Error('Use one line of plain text up to 240 characters for --context.')
+        for (const rule of chosen) rule.context = opt.context.trim()
+      }
+      db.update(paths, scope, (rules) => db.learn(rules, chosen))
+      discard()
+      return send(chosen, 'Saved to ' + scope + ' memory. Cleared the draft.\n' + readable(chosen))
+    }
+    const { settings, baseline } = previous
+    const edited = await sample(settings)
+    const { rules, warnings } = infer(topic, baseline.frames, edited.frames)
+    if (opt.rule || opt.except) {
+      if (
+        JSON.stringify(baseline.sources) === JSON.stringify(edited.sources) &&
+        JSON.stringify(baseline.frames) === JSON.stringify(edited.frames)
+      ) {
+        throw Error('No changed files or observed elements to support a manual preference.')
+      }
+      rules.push(note(topic, opt.rule, opt.except))
+    }
+    const candidates = rules.map((rule) => ({ ...rule, id: db.id(), origin: settings.on }))
+    const changes = opt.diff ? diff(baseline.sources, edited.sources) : undefined
+    const review = { topic, candidates, warnings, before: baseline.images, after: edited.images }
+    db.save(output, report(review))
+    db.save(draft, { settings, baseline, candidates })
+    return send(
+      { candidates, warnings, report: output, changes },
+      [changes, readable(candidates), ...warnings, 'Local review  ' + pathToFileURL(output).href]
+        .filter(Boolean)
+        .join('\n')
+    )
+  })
+}
+
+run(process.argv.slice(2)).catch((error) => {
+  console.error('frontend: ' + error.message)
+  process.exitCode = 1
+})
