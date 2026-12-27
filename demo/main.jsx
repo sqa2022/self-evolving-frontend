@@ -12,6 +12,7 @@ import {
 } from '../skills/self-evolving-frontend/scripts/engine.mjs'
 import { Fixture, Icon, defaults, labels, examples } from './fixtures.jsx'
 import { SourceReview, SourcePane, sample, compareCSS } from './source.jsx'
+import { Studio } from './studio.jsx'
 
 // The new screen receives only inferred rules. It has no access to inspector values.
 export function replay(root, rules) {
@@ -161,6 +162,7 @@ function ExportDialog({ dialog, rules }) {
 }
 
 function App() {
+  const [site, setSite] = useState(true)
   const [topic, setTopic] = useState('tables')
   const [sources, setSources] = useState(sample)
   const custom = topic === 'css'
@@ -201,6 +203,7 @@ function App() {
     setValues(next)
   }
   function reset(to = topic) {
+    setSite(false)
     setTopic(to)
     setValues(defaults[to])
     setRules([])
@@ -248,182 +251,189 @@ function App() {
           </svg>
           Self-Evolving Frontend
         </div>
+        <nav className="samples" aria-label="Examples">
+          <button aria-pressed={site} onClick={() => setSite(true)}>
+            Website
+          </button>
+          {['tables', 'forms', 'css'].map((t) => (
+            <button key={t} aria-pressed={!site && topic === t} onClick={() => reset(t)}>
+              {{ tables: 'Tables', forms: 'Forms', css: 'Your CSS' }[t]}
+            </button>
+          ))}
+        </nav>
         <a href="https://github.com/sqa2022/self-evolving-frontend" rel="noreferrer" target="_blank">
           GitHub <Icon name="external" size={18} />
         </a>
       </header>
-      <main>
-        <aside>
-          {editing ? (
-            <div className="tabs" role="group" aria-label="Example">
-              {['tables', 'forms', 'css'].map((t) => (
-                <button key={t} aria-pressed={t === topic} onClick={() => t !== topic && reset(t)}>
-                  <Icon name={{ tables: 'table', forms: 'form', css: 'code' }[t]} size={19} />
-                  {{ tables: 'Tables', forms: 'Forms', css: 'Your CSS' }[t]}
+      {site ? (
+        <Studio ExportDialog={ExportDialog} />
+      ) : (
+        <>
+          <main>
+            <aside>
+              {!editing && (
+                <button className="link back" onClick={() => move('edit')}>
+                  <Icon name="back" size={18} />
+                  Edit {first.toLowerCase()}
                 </button>
-              ))}
-            </div>
-          ) : (
-            <button className="link back" onClick={() => move('edit')}>
-              <Icon name="back" size={18} />
-              Edit {first.toLowerCase()}
-            </button>
-          )}
-          {custom ? (
-            <SourceReview
-              sources={sources}
-              rules={cssRules}
-              skip={skip}
-              setSkip={setSkip}
-              open={() => dialog.current.showModal()}
-            />
-          ) : (
-            <>
-              <h1 tabIndex="-1" ref={headline}>
-                {editing
-                  ? topic === 'tables'
-                    ? 'Edit the table.'
-                    : 'Edit the form.'
-                  : voting
-                    ? 'Which fits better?'
-                    : accepted
-                      ? 'You kept the edits.'
-                      : picked === null
-                        ? 'Neither version.'
-                        : 'You kept the original.'}
-              </h1>
-              {editing && (
-                <>
-                  <p>
-                    {topic === 'tables'
-                      ? 'Adjust the bundle report, then see how your edits look on a test run.'
-                      : 'Change the workspace settings, then try your edits on the deployment form.'}
-                  </p>
-                  <Inspector topic={topic} values={values} set={(k, v) => edit({ ...values, [k]: v })} />
-                  <div className="actions">
-                    {edited ? (
-                      <button className="primary" onClick={compare} disabled={!visible}>
-                        Try on {second.toLowerCase()} <Icon name="next" />
-                      </button>
-                    ) : (
-                      <button className="primary" onClick={() => edit(examples[topic])}>
-                        Use example edits <Icon name="next" />
-                      </button>
-                    )}
-                    {edited && (
-                      <button className="link" onClick={() => edit(defaults[topic])}>
-                        <Icon name="reset" size={17} />
-                        Reset edits
-                      </button>
-                    )}
-                  </div>
-                </>
               )}
-              {voting && (
-                <>
-                  <p>
-                    Switch between A and B to compare the{' '}
-                    {topic === 'tables' ? 'test results' : 'deployment forms'}. Only one uses your edits.
-                  </p>
-                  <div className="votes">
-                    {['A', 'B'].map((name, i) => (
-                      <button key={name} className="secondary" onClick={() => vote(i)}>
-                        Keep version {name}
-                      </button>
-                    ))}
-                    <button className="link" onClick={() => vote(null)}>
-                      Neither
-                    </button>
-                  </div>
-                </>
-              )}
-              {complete && (
-                <>
-                  <p aria-live="polite">
-                    Version {answer === 0 ? 'A' : 'B'} used your edits.{' '}
-                    {accepted ? 'Uncheck any rule you want to leave out.' : 'No preferences were saved.'}
-                  </p>
-                  {accepted && (
-                    <div className="rules">
-                      {rules.map((r, i) => (
-                        <label key={i}>
-                          <input
-                            type="checkbox"
-                            checked={!skip.includes(i)}
-                            onChange={(e) => {
-                              setSkip(e.target.checked ? skip.filter((x) => x !== i) : [...skip, i])
-                              setVersion(answer)
-                            }}
-                          />
-                          <span>
-                            {title(r)}
-                            {r.property === helper && <small>{exception(r)}</small>}
-                          </span>
-                        </label>
-                      ))}
-                      <p role="status">
-                        {applied} of {retained.length} selected rules matched.
-                      </p>
-                    </div>
-                  )}
-                  <div className="actions">
-                    {accepted && (
-                      <button
-                        className="primary"
-                        disabled={!retained.length}
-                        onClick={() => dialog.current.showModal()}
-                      >
-                        <Icon name="code" /> View SKILL.md
-                      </button>
-                    )}
-                    <button
-                      className={accepted ? 'link' : 'primary'}
-                      onClick={() => reset(topic === 'tables' ? 'forms' : 'tables')}
-                    >
-                      Try {topic === 'tables' ? 'forms' : 'tables'} <Icon name="next" size={18} />
-                    </button>
-                  </div>
-                </>
-              )}
-            </>
-          )}
-        </aside>
-        {custom ? (
-          <SourcePane
-            sources={sources}
-            setSources={(next) => {
-              setSources(next)
-              setSkip([])
-            }}
-          />
-        ) : (
-          <section className="stage" aria-label="Preview">
-            <div className="tools">
-              <Choice options={options} label="Version" value={version} onChange={setVersion} />
-              <Choice
-                compact
-                options={[
-                  [false, 'Desktop', 'desktop'],
-                  [true, 'Phone', 'mobile']
-                ]}
-                label="Preview width"
-                value={narrow}
-                onChange={setNarrow}
-              />
-            </div>
-            <div className="paper">
-              <div className={'sheet' + (narrow ? ' phone' : '')} ref={preview} key={sampleKey}>
-                <Fixture
-                  topic={topic}
-                  second={!editing}
-                  values={editing && visible ? values : defaults[topic]}
+              {custom ? (
+                <SourceReview
+                  sources={sources}
+                  rules={cssRules}
+                  skip={skip}
+                  setSkip={setSkip}
+                  open={() => dialog.current.showModal()}
                 />
-              </div>
-            </div>
-          </section>
-        )}
-      </main>
-      <ExportDialog dialog={dialog} rules={retained} />
+              ) : (
+                <>
+                  <h1 tabIndex="-1" ref={headline}>
+                    {editing
+                      ? topic === 'tables'
+                        ? 'Edit the table.'
+                        : 'Edit the form.'
+                      : voting
+                        ? 'Which fits better?'
+                        : accepted
+                          ? 'You kept the edits.'
+                          : picked === null
+                            ? 'Neither version.'
+                            : 'You kept the original.'}
+                  </h1>
+                  {editing && (
+                    <>
+                      <p>
+                        {topic === 'tables'
+                          ? 'Adjust the bundle report, then see how your edits look on a test run.'
+                          : 'Change the workspace settings, then try your edits on the deployment form.'}
+                      </p>
+                      <Inspector topic={topic} values={values} set={(k, v) => edit({ ...values, [k]: v })} />
+                      <div className="actions">
+                        {edited ? (
+                          <button className="primary" onClick={compare} disabled={!visible}>
+                            Try on {second.toLowerCase()} <Icon name="next" />
+                          </button>
+                        ) : (
+                          <button className="primary" onClick={() => edit(examples[topic])}>
+                            Use example edits <Icon name="next" />
+                          </button>
+                        )}
+                        {edited && (
+                          <button className="link" onClick={() => edit(defaults[topic])}>
+                            <Icon name="reset" size={17} />
+                            Reset edits
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  {voting && (
+                    <>
+                      <p>
+                        Switch between A and B to compare the{' '}
+                        {topic === 'tables' ? 'test results' : 'deployment forms'}. Only one uses your edits.
+                      </p>
+                      <div className="votes">
+                        {['A', 'B'].map((name, i) => (
+                          <button key={name} className="secondary" onClick={() => vote(i)}>
+                            Keep version {name}
+                          </button>
+                        ))}
+                        <button className="link" onClick={() => vote(null)}>
+                          Neither
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {complete && (
+                    <>
+                      <p aria-live="polite">
+                        Version {answer === 0 ? 'A' : 'B'} used your edits.{' '}
+                        {accepted ? 'Uncheck any rule you want to leave out.' : 'No preferences were saved.'}
+                      </p>
+                      {accepted && (
+                        <div className="rules">
+                          {rules.map((r, i) => (
+                            <label key={i}>
+                              <input
+                                type="checkbox"
+                                checked={!skip.includes(i)}
+                                onChange={(e) => {
+                                  setSkip(e.target.checked ? skip.filter((x) => x !== i) : [...skip, i])
+                                  setVersion(answer)
+                                }}
+                              />
+                              <span>
+                                {title(r)}
+                                {r.property === helper && <small>{exception(r)}</small>}
+                              </span>
+                            </label>
+                          ))}
+                          <p role="status">
+                            {applied} of {retained.length} selected rules matched.
+                          </p>
+                        </div>
+                      )}
+                      <div className="actions">
+                        {accepted && (
+                          <button
+                            className="primary"
+                            disabled={!retained.length}
+                            onClick={() => dialog.current.showModal()}
+                          >
+                            <Icon name="code" /> View SKILL.md
+                          </button>
+                        )}
+                        <button
+                          className={accepted ? 'link' : 'primary'}
+                          onClick={() => reset(topic === 'tables' ? 'forms' : 'tables')}
+                        >
+                          Try {topic === 'tables' ? 'forms' : 'tables'} <Icon name="next" size={18} />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </aside>
+            {custom ? (
+              <SourcePane
+                sources={sources}
+                setSources={(next) => {
+                  setSources(next)
+                  setSkip([])
+                }}
+              />
+            ) : (
+              <section className="stage" aria-label="Preview">
+                <div className="tools">
+                  <Choice options={options} label="Version" value={version} onChange={setVersion} />
+                  <Choice
+                    compact
+                    options={[
+                      [false, 'Desktop', 'desktop'],
+                      [true, 'Phone', 'mobile']
+                    ]}
+                    label="Preview width"
+                    value={narrow}
+                    onChange={setNarrow}
+                  />
+                </div>
+                <div className="paper">
+                  <div className={'sheet' + (narrow ? ' phone' : '')} ref={preview} key={sampleKey}>
+                    <Fixture
+                      topic={topic}
+                      second={!editing}
+                      values={editing && visible ? values : defaults[topic]}
+                    />
+                  </div>
+                </div>
+              </section>
+            )}
+          </main>
+          <ExportDialog dialog={dialog} rules={retained} />
+        </>
+      )}
     </>
   )
 }

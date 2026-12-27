@@ -1,0 +1,20 @@
+{
+  "name": "frontend-tools",
+  "interface": {
+    "displayName": "Frontend Tools"
+  },
+  "plugins": [
+    {
+      "name": "self-evolving-frontend",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

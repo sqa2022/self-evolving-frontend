@@ -1,6 +1,6 @@
 {
   "name": "self-evolving-frontend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A frontend skill that learns from the edits you make after your coding agent finishes.",
@@ -12,6 +12,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "replay": "node tools/replay.mjs",
+    "reports": "node bench/replay.mjs",
     "build": "node tools/build.mjs",
     "test:browser": "node --test test/browser/*.test.mjs",
     "demo": "node tools/build.mjs && node tools/serve.mjs",

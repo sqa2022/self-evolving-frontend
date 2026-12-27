@@ -2,6 +2,24 @@
 
 Run `node "<skill-dir>/scripts/ui.mjs"` in the project root in place of `ui`. Add `--json` for structured results. Choose short lowercase topic and screen names with hyphens. A topic is a family of components. A screen is one example.
 
+## Continue across tasks
+
+Run these commands for the developer. Turn on handoffs only when the user has asked to learn from ongoing edits in this project.
+
+```sh
+ui track on
+ui handoff tables src/suites.css --on suites
+```
+
+At the beginning of the next table task, `ui brief tables --on builds` reads the saved style observations and the current named files. It reports approved decisions separately from unconfirmed changes. For example, the user might have changed a hover state temporarily but wants tighter row padding on all desktop tables.
+
+```sh
+ui accept tables 6b2ffb8e23ec --context "Only in desktop tables."
+ui skip tables 59f13c3d8ac2
+```
+
+Use actual IDs from the current brief. If an edit has changed since review, get a fresh brief. Handoffs save selected style values, selectors and relative file paths. They never start a watcher or store screenshots. They cover up to 16 recent screens per project. A new handoff replaces the previous one for that screen or overlapping file set. A pending change needs a decision before handing off those same files again. Run `ui track off` to remove all handoffs for this project.
+
 ## Already edited a file?
 
 ```sh
@@ -21,7 +39,7 @@ Use a stable fixture with non-sensitive data. This saves the named files and two
 
 Use a loopback URL or a relative HTML file. The browser adapter needs Playwright, @playwright/test or playwright-core resolvable from the app or the skill, plus Chromium, Chrome or Edge. `FRONTEND_BROWSER` selects an executable. Get permission before installing anything or capturing sensitive screens.
 
-For a source-only comparison, omit the URL and pass files. Flat CSS supports automatic proposals for a narrow set of declarations. For JSX, Tailwind, Vue or nested CSS, read the diff and write a specific proposal with an exception. Prefer the rendered adapter when available.
+For a source-only comparison, omit the URL and pass files. CSS supports simple declarations and pixel min/max-width media queries. Static utility tokens on semantic HTML tags can be compared in HTML, JSX, TSX, Vue, Svelte and Astro. Dynamic classes, custom components and nested CSS need rendered capture or a written rule.
 
 ## Review after the user edits
 
@@ -42,6 +60,17 @@ ui discard tables
 Choose one of these commands. The optional `--context` records a shared condition or design token from the source diff. Only include confirmed facts. Two sampled widths cannot tell you the CSS breakpoint. Keep also clears the remaining proposals, baseline and report.
 
 For explicitly approved cross-project preferences, add `--personal` to keep. Avoid project-specific selectors, secrets and private wording in personal memory. If the user wants different scopes for different edits, capture those separately. `mark --replace` replaces a pending draft.
+
+## Inspect a transfer
+
+```sh
+ui check tables src/builds.css --on builds --patch rows.patch
+git apply --check rows.patch
+```
+
+For the same starting value on a renamed component, check reports the file, line, selector and old and new values. Ambiguous classes and pseudo-states stay local. Two independent approved screens with the same target can prompt a review of a nearby starting value. The values must use the same unit and differ by at most a factor of two. Conflicting targets require judgment.
+
+The optional patch contains only unambiguous CSS replacements. It excludes manual notes, contextual rules, new nearby values, utilities, colors, font families and token destinations. The helper leaves application files alone. Check the patch against the actual task before applying it. A matching value inside a media query is conditional evidence only. Verify the boundaries in a browser.
 
 ## Use and revise
 

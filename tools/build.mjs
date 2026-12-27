@@ -15,16 +15,16 @@ const js = await build({
 const licenses = ['react', 'react-dom', 'scheduler']
   .map((pkg) => pkg + '\n' + readFileSync(join('node_modules', pkg, 'LICENSE'), 'utf8'))
   .join('\n')
-const css = readFileSync('demo/style.css', 'utf8')
+const css = readFileSync('demo/style.css', 'utf8') + '\n' + readFileSync('demo/studio.css', 'utf8')
 writeFileSync(
   'dist/index.html',
   `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Edit a table or form, compare two versions of a new screen, and download the preferences you would keep.">
+<meta name="description" content="Edit a festival site, see which choices carry over to the next two pages, and export your own SKILL.md.">
 <title>Self-Evolving Frontend · Try the skill</title>
 <style>${css}</style></head><body>
-<div id="root"></div><noscript>Enable JavaScript to edit the table and compare the results.</noscript>
+<div id="root"></div><noscript>Enable JavaScript to try the interactive examples.</noscript>
 <script>${js.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>
 <!--
 ${licenses.replaceAll('--', '- -')}

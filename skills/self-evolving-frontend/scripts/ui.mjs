@@ -6,15 +6,23 @@ import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { capture, sourceFiles } from './capture.mjs'
-import { flatCSS } from './source.mjs'
+import { sourceFrames } from './source.mjs'
+import { patchFor, eligible } from './patch.mjs'
 import { fromGit } from './git.mjs'
+import { patterns, explainPattern } from './transfer.mjs'
 import { infer, audit, title, exception, markdown, score } from './engine.mjs'
 import * as db from './memory.mjs'
+import * as sessions from './sessions.mjs'
 import { report } from './report.mjs'
 
 const help = `Self-Evolving Frontend
 
 Run from your project root. Use a topic like tables, settings or billing.
+  brief TOPIC [--on SCREEN]
+  track on|off
+  handoff TOPIC FILES... --on SCREEN [--replace]
+  accept TOPIC IDS... [--context TEXT]
+  skip TOPIC IDS...
   mark TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN]
   learn TOPIC [--diff] [--rule TEXT --except TEXT]
   learn TOPIC --from REVISION FILES... [--on SCREEN] [--diff]
@@ -22,6 +30,7 @@ Run from your project root. Use a topic like tables, settings or billing.
   discard TOPIC
   recall TOPIC [--on SCREEN]
   check TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN] [--strict]
+  check TOPIC FILES... --patch OUTPUT.patch
   feedback ID yes|no --on SCREEN [--personal]
   list [--personal]
   forget ID [--personal]
@@ -66,9 +75,7 @@ function diff(oldFiles, newFiles) {
 async function sample({ files, url, selector, theme }) {
   if (!url && !files.length) throw Error('Choose component files or pass --url for a rendered component.')
   const sources = sourceFiles(files)
-  const view = url
-    ? await capture({ url, selector, theme })
-    : { frames: { source: flatCSS(sources) }, images: {} }
+  const view = url ? await capture({ url, selector, theme }) : { frames: sourceFrames(sources), images: {} }
   return { ...view, sources }
 }
 
@@ -88,6 +95,7 @@ function find(rules, id) {
 }
 
 const options = {
+  patch: { type: 'string' },
   ...Object.fromEntries(
     ['url', 'selector', 'theme', 'on', 'rule', 'except', 'context', 'from'].map((k) => [
       k,
@@ -111,7 +119,7 @@ export async function run(argv) {
   if (cmd === 'where')
     return send({ project: paths.dir, personal: paths.personal }, paths.dir + '\n' + paths.personal)
   if (cmd === 'status') {
-    const topics = [...new Set(db.all(paths).map((rule) => rule.topic))]
+    const topics = [...new Set([...db.all(paths).map((rule) => rule.topic), ...sessions.topics(paths)])]
     const drafts = db.drafts(paths)
     return send(
       { topics, drafts },
@@ -120,12 +128,17 @@ export async function run(argv) {
   }
   if (opt.on) validate(opt.on)
   const allowed = {
+    brief: 'on',
+    track: '',
+    handoff: 'on replace',
+    accept: 'context',
+    skip: '',
     mark: 'url selector theme on replace',
     learn: opt.from ? 'rule except diff on from' : 'rule except diff',
     keep: 'personal context',
     discard: '',
     recall: 'on',
-    check: 'url selector theme on strict',
+    check: 'url selector theme on strict patch',
     feedback: 'on personal',
     list: 'personal',
     forget: 'personal',
@@ -141,10 +154,14 @@ export async function run(argv) {
   if (
     (['undo', 'list'].includes(cmd) && arg) ||
     (['feedback', 'export'].includes(cmd) && rest.length !== 1) ||
-    (['learn', 'recall', 'forget', 'discard'].includes(cmd) && rest.length && !opt.from)
+    (['brief', 'track', 'learn', 'recall', 'forget', 'discard'].includes(cmd) && rest.length && !opt.from)
   )
     throw Error('Check arguments with --help.')
   const topic = arg
+  if (cmd === 'brief') {
+    const data = sessions.brief(paths, topic, opt.on)
+    return send(data, sessions.summary(data))
+  }
   if (cmd === 'list') {
     const { rules } = db.history(paths, scope)
     return send(
@@ -159,7 +176,8 @@ export async function run(argv) {
   }
   if (['recall', 'check', 'export'].includes(cmd)) {
     const rules = db.recall(paths, topic, opt.on)
-    if (cmd === 'recall') return send(rules, readable(rules))
+    if (cmd === 'recall')
+      return send(rules, [readable(rules), ...patterns(rules).map(explainPattern)].join('\n'))
     if (cmd === 'export') {
       if (!rules.length) throw Error('No matching preferences to export.')
       const output = resolve(rest[0])
@@ -171,21 +189,67 @@ export async function run(argv) {
       writeFileSync(file, markdown(rules, name), { flag: 'wx' })
       return send({ file, count: rules.length }, 'Wrote ' + file)
     }
-    const { frames } = await sample({ ...opt, files: rest })
+    if (opt.patch && (!opt.patch.endsWith('.patch') || opt.url))
+      throw Error('Use --patch NAME.patch with CSS files.')
+    const { frames, sources } = await sample({ ...opt, files: rest })
     const results = audit(rules, frames)
+    const lines = []
+    for (const row of results)
+      for (const f of row.findings) {
+        if (f.file) f.line = sources[f.file].slice(0, f.start).split('\n').length
+        const at = f.file ? f.file + ':' + f.line : f.frame
+        const change =
+          f.kind === 'conflict'
+            ? 'conflicting targets, left unchanged'
+            : f.kind === 'conditional'
+              ? f.value + ' matches within ' + f.frame
+              : f.value + ' → ' + f.to
+        lines.push(
+          `  ${at}  ${f.role} · ${f.property}  ${change}  [${f.kind}${eligible(row, f) ? '' : ', review only'}]`
+        )
+      }
+    let patch
+    if (opt.patch) {
+      const data = patchFor(results, sources)
+      if (data) {
+        writeFileSync(opt.patch, data, { flag: 'wx', mode: 0o600 })
+        patch = opt.patch
+        lines.push('Review the patch in ' + patch)
+      } else lines.push('No unambiguous CSS edits. No patch written.')
+    }
     const total = results.reduce((n, row) => n + row.repeat, 0)
     if (opt.strict && total) process.exitCode = 2
     return send(
-      { total, results },
-      results
-        .map(
-          ({ rule, repeat, kept }) =>
-            `${summary(rule)}  ${repeat ? repeat + ' repeated' : kept ? 'matched' : 'needs review or no matching elements'}`
-        )
-        .join('\n') || 'No matching preferences.'
+      { total, results, patch },
+      [
+        results
+          .map(
+            ({ rule, repeat, kept }) =>
+              `${summary(rule)}  ${repeat ? repeat + ' repeated' : kept ? 'matched' : 'needs review or no matching elements'}`
+          )
+          .join('\n') || 'No matching preferences.',
+        ...lines
+      ].join('\n')
     )
   }
   await db.locked(paths, async () => {
+    if (cmd === 'track')
+      return send(
+        sessions.tracking(paths, arg),
+        arg === 'on'
+          ? 'Handoffs enabled for this project.'
+          : 'Handoffs removed. Approved preferences unchanged.'
+      )
+    if (cmd === 'handoff')
+      return send(
+        sessions.handoff(paths, topic, opt.on, rest, opt.replace),
+        'Saved style observations for ' + opt.on + '.'
+      )
+    if (cmd === 'accept' || cmd === 'skip') {
+      if (opt.context !== undefined && !plain(opt.context)) throw Error('Use one line for --context.')
+      const selected = sessions.resolveChanges(paths, topic, rest, cmd === 'accept', opt.context)
+      return send(selected, cmd === 'accept' ? readable(selected) : 'Skipped one-off edits.')
+    }
     if (cmd === 'undo') {
       db.undo(paths, scope)
       return send({ scope }, 'Restored previous ' + scope + ' preferences.')
@@ -240,7 +304,9 @@ export async function run(argv) {
         if (!plain(opt.context)) throw Error('Use one line of plain text up to 240 characters for --context.')
         for (const rule of chosen) rule.context = opt.context.trim()
       }
-      db.update(paths, scope, (rules) => db.learn(rules, chosen))
+      db.update(paths, scope, (rules) =>
+        db.learn(rules, chosen, scope === 'personal' ? basename(paths.dir) + '/' : '')
+      )
       discard()
       return send(chosen, 'Saved to ' + scope + ' memory. Cleared the draft.\n' + readable(chosen))
     }

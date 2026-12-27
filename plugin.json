@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "self-evolving-frontend",
+  "version": "0.2.0",
+  "description": "Learn from reviewed UI edits and apply the relevant preferences on the next screen."
+}

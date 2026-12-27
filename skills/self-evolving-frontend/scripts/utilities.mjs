@@ -1,0 +1,75 @@
+// Review-only recognition of literal utility classes. Dynamic expressions,
+// interpolation, custom values and arbitrary variants belong to rendered mode.
+const attr = /\b(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+const leaf = /<(button|label|input|select|h[123]|th|td|form|textarea|nav|li|table|fieldset)\b([^<>{}]*?)>/gi
+const group =
+  /^(?:(sm|md|lg|xl|2xl|dark):)?(p[trblxy]?|m[trblxy]?|gap(?:-[xy])?|rounded|tracking|leading|font|text)-([a-z0-9.-]+)$/
+const sizes = new Set([
+  'xs',
+  'sm',
+  'base',
+  'lg',
+  'xl',
+  '2xl',
+  '3xl',
+  '4xl',
+  '5xl',
+  '6xl',
+  '7xl',
+  '8xl',
+  '9xl'
+])
+function utility(word) {
+  const m = group.exec(word)
+  if (!m) return
+  let [, variant, key, value] = m
+  if (key === 'text') {
+    if (sizes.has(value)) key = 'text-size'
+    else if (['center', 'left', 'right', 'start', 'end', 'justify'].includes(value)) key = 'text-align'
+    else return
+  }
+  if (
+    key === 'font' &&
+    !/^(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black|sans|serif|mono)$/.test(value)
+  )
+    return
+  if (key === 'font') key += '-' + (['sans', 'serif', 'mono'].includes(value) ? 'family' : 'weight')
+  return (variant ? variant + ':' : '') + key
+}
+export function utilityItems(files) {
+  const result = []
+  for (const [file, source] of Object.entries(files)) {
+    if (!/\.(?:tsx|jsx|html?|vue|svelte|astro|mdx)$/.test(file)) continue
+    const code = source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|<script\b[^>]*>[\s\S]*?<\/script>/gi, (t) =>
+      ' '.repeat(t.length)
+    )
+    const tags = new Map()
+    for (const m of code.matchAll(leaf)) {
+      const tag = m[1].toLowerCase()
+      const i = tags.get(tag) ?? 0
+      tags.set(tag, i + 1)
+      const attributes = [...m[2].matchAll(attr)]
+      if (attributes.length !== 1 || /(?:^|\s)(?::class|v-bind:class)=/.test(m[2])) continue
+      const classes = attributes[0][1] ?? attributes[0][2]
+      if (/[\x60${}]/.test(classes)) continue
+      const styles = {},
+        locations = {},
+        seen = new Set()
+      for (const token of classes.matchAll(/\S+/g)) {
+        const prop = utility(token[0])
+        if (!prop) continue
+        if (seen.has(prop)) {
+          delete styles[prop]
+          delete locations[prop]
+          continue
+        }
+        seen.add(prop)
+        styles[prop] = token[0]
+        locations[prop] = { file, start: m.index, end: m.index + m[0].length, manual: true }
+      }
+      if (Object.keys(styles).length)
+        result.push({ key: file + '#' + tag + i, role: 'Utility ' + tag, styles, locations })
+    }
+  }
+  return result
+}

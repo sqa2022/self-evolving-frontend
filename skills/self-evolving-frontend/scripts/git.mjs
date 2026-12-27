@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { sep } from 'node:path'
 import { sourceFiles } from './capture.mjs'
-import { flatCSS } from './source.mjs'
+import { sourceFrames } from './source.mjs'
 
 function git(...args) {
   const result = spawnSync('git', args, {
@@ -29,6 +29,6 @@ export function fromGit(ref, files, on) {
   }
   return {
     settings: { files, on },
-    baseline: { sources, frames: { source: flatCSS(sources) }, images: {} }
+    baseline: { sources, frames: sourceFrames(sources), images: {} }
   }
 }

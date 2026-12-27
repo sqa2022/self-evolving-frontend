@@ -12,6 +12,8 @@ npm run check
 
 `npm test` covers the learner, disk state, CLI and Git comparisons. `npm run build` creates the single-file demo. `npm run test:browser` opens that file, checks the interactive examples and replays the table edit.
 
+For changes to cross-project matching, install the pinned report generators with `npm ci --prefix bench --ignore-scripts` and run `npm run reports`. The [trial notes](bench/README.md) describe the expected results and the browser checks.
+
 ## Where to change things
 
 - [observe.mjs](skills/self-evolving-frontend/scripts/observe.mjs) runs inside the preview and Playwright. Keep it self-contained and avoid collecting literal page text.

@@ -1,6 +1,8 @@
+import { utilityItems } from './utilities.mjs'
+
 // Compare declared values without ever executing CSS. A file may contain a
 // mix of flat rules and unsupported blocks. Skip the latter as whole units.
-function* blocks(text) {
+function* blocks(text, withMedia = false) {
   let start = 0
   let depth = 0
   let selector
@@ -18,7 +20,8 @@ function* blocks(text) {
     } else if (char === '}') {
       if (!depth) return
       if (--depth === 0) {
-        if (!nested) yield [selector, text.slice(start, i)]
+        if (!nested || (withMedia && selector.startsWith('@media')))
+          yield [selector, text.slice(start, i), start]
         start = i + 1
       }
     }
@@ -26,20 +29,22 @@ function* blocks(text) {
 }
 
 const propertyName =
-  /^(gap|(?:row|column)-gap|(?:padding|margin)(?:-(?:inline|block|top|left|right|bottom)(?:-(?:start|end))?)?|border-radius|font-(?:size|weight)|line-height|letter-spacing|text-(?:align|transform))$/
+  /^(gap|(?:row|column)-gap|(?:padding|margin)(?:-(?:inline|block|top|left|right|bottom)(?:-(?:start|end))?)?|border-radius|font-(?:size|weight|family)|color|background-color|line-height|letter-spacing|text-(?:align|transform))$/
 const unit = /^-?(?:\d+|\d*\.\d+)(?:rem|em|px|%)?$/
 const keyword =
   /^(?:var\(--[\w-]+\)|normal|bold|none|uppercase|lowercase|capitalize|left|right|start|end|center|auto)$/
-function declarations(body) {
+function declarations(body, name, text, offset) {
   const styles = {}
+  const locations = {}
   const seen = new Set()
-  for (const decl of body.split(';')) {
+  for (const { 0: decl, index } of body.matchAll(/[^;]+/g)) {
     const colon = decl.indexOf(':')
     if (colon < 1) continue
     const property = decl.slice(0, colon).trim()
     if (!propertyName.test(property)) continue
     if (seen.has(property)) {
       delete styles[property]
+      delete locations[property]
       continue
     }
     seen.add(property)
@@ -48,27 +53,62 @@ function declarations(body) {
       .trim()
       .replace(/\s+/g, ' ')
     const parts = value.split(' ')
-    if (parts.length <= 4 && value.length <= 100 && parts.every((p) => unit.test(p) || keyword.test(p))) {
+    const simple =
+      property === 'font-family'
+        ? /^(?:Arial|Georgia|Verdana|Helvetica|serif|sans-serif|monospace|system-ui|ui-monospace)$/i.test(
+            value
+          )
+        : property.endsWith('color')
+          ? /^#(?:[a-f0-9]{3}|[a-f0-9]{6})$/i.test(value)
+          : parts.length <= 4 && value.length <= 100 && parts.every((p) => unit.test(p) || keyword.test(p))
+    if (simple) {
       styles[property] = value
+      const raw = decl.slice(colon + 1)
+      const start = offset + index + colon + 1 + raw.length - raw.trimStart().length
+      const end = start + raw.trim().length
+      if (text.slice(start, end) === raw.trim()) locations[property] = { file: name, start, end }
     }
   }
-  return styles
+  return { styles, locations }
 }
 
-export function flatCSS(files) {
-  const bySelector = new Map()
+export function sourceFrames(files) {
+  const groups = new Map([['source', new Map()]])
   for (const [name, text] of Object.entries(files)) {
     if (!name.endsWith('.css')) continue
     const css = text.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, (token) =>
-      token.startsWith('/') ? ' ' : '?'
+      token.startsWith('/') ? ' '.repeat(token.length) : '?'.repeat(token.length)
     )
     if (/['"\\]|\/\*/.test(css)) continue
-    for (const [key, body] of blocks(css)) {
-      if (!/^[.#a-zA-Z][\w.# >:+-]{0,75}$/.test(key) || key.includes('::')) continue
-      const styles = declarations(body)
+    function add(frame, key, body, offset) {
+      if (!/^[.#a-zA-Z][\w.# >:+-]{0,75}$/.test(key) || key.includes('::')) return
+      if (!groups.has(frame)) groups.set(frame, new Map())
+      const bySelector = groups.get(frame)
+      const { styles, locations } = declarations(body, name, text, offset)
       if (bySelector.has(key) || !Object.keys(styles).length) bySelector.set(key, null)
-      else bySelector.set(key, { key, role: 'CSS ' + key, styles })
+      else bySelector.set(key, { key, role: 'CSS ' + key, styles, locations })
+    }
+    for (const [key, body, offset] of blocks(css, true)) {
+      if (!key.startsWith('@media')) {
+        add('source', key, body, offset)
+        continue
+      }
+      const query = key
+        .slice(6)
+        .trim()
+        .replace(/\s*:\s*/g, ': ')
+      if (!/^\((min|max)-width: \d{1,5}px\)(?: and \((min|max)-width: \d{1,5}px\))?$/.test(query)) continue
+      for (const [selector, inner, start] of blocks(body))
+        add('@media ' + query, selector, inner, offset + start)
     }
   }
-  return [...bySelector.values()].filter(Boolean)
+  const frames = Object.fromEntries(
+    Array.from(groups, ([frame, items]) => [frame, [...items.values()].filter(Boolean)])
+  )
+  frames.source.push(...utilityItems(files))
+  return frames
+}
+
+export function flatCSS(files) {
+  return sourceFrames(files).source.filter((item) => item.role.startsWith('CSS '))
 }

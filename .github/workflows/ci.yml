@@ -34,3 +34,27 @@ jobs:
       - run: npx playwright install chromium
         if: runner.os == 'Windows'
       - run: npm run check
+      - if: runner.os == 'Linux'
+        run: npm ci --prefix bench --ignore-scripts
+      - if: runner.os == 'Linux'
+        run: node bench/replay.mjs
+      - if: runner.os == 'Linux' && github.event_name == 'push' && github.repository == 'sqa2022/self-evolving-frontend'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'sqa2022/self-evolving-frontend'
+    needs: test
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the interactive demo
+        id: deployment
+        uses: actions/deploy-pages@v4

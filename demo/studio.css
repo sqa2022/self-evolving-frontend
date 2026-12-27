@@ -1,0 +1,450 @@
+header {
+  padding: 0 3vw;
+  gap: 16px;
+}
+.samples {
+  display: flex;
+  gap: clamp(14px, 2vw, 38px);
+  align-items: stretch;
+  height: 100%;
+}
+.samples button {
+  border-bottom: 3px solid transparent;
+  font-size: 16px;
+  font-weight: 550;
+  color: #62625c;
+  padding-top: 3px;
+}
+.samples button[aria-pressed='true'] {
+  color: #111;
+  border-bottom-color: var(--accent);
+}
+.samples button:hover {
+  color: var(--accent);
+}
+.studio {
+  grid-template-columns: clamp(346px, 28vw, 435px) minmax(0, 1fr);
+}
+.studio aside {
+  padding: 32px clamp(24px, 3vw, 60px);
+}
+.studio aside h1 {
+  font: normal clamp(40px, 3.5vw, 56px)/1.06 var(--serif);
+  margin: 28px 0 12px;
+}
+.studio aside p {
+  font-size: 16px;
+}
+.studio .steps {
+  display: flex;
+  gap: 12px;
+  color: #83837d;
+  align-items: center;
+}
+.studio .steps button {
+  font-size: 16px;
+  padding: 5px 0;
+}
+.studio .steps button:enabled {
+  color: #44443f;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.studio .steps button:disabled {
+  opacity: 1;
+}
+.studio .steps [aria-current] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.studio .control {
+  margin-top: 22px;
+}
+.studio .control .line {
+  margin-bottom: 8px;
+}
+.studio .control .line span {
+  font-weight: 400;
+  color: #64645e;
+}
+.studio .choice button {
+  font-size: 15px;
+  padding-inline: 8px;
+}
+.inks {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 9px;
+}
+.inks button {
+  height: 40px;
+  border-radius: 7px;
+  color: #12120f;
+}
+.inks [aria-pressed='true'] {
+  outline: 2px solid #222;
+  outline-offset: 2px;
+}
+.inks button:focus-visible {
+  outline: 3px solid #2158a4;
+  outline-offset: 3px;
+}
+.studio .stage {
+  padding: 30px 3.5vw 28px;
+}
+.studio .tools {
+  max-width: 1024px;
+  width: 100%;
+}
+.studio .tools button {
+  padding: 6px 15px;
+}
+.studio .tools code {
+  font:
+    16px ui-monospace,
+    Consolas,
+    monospace;
+  color: #504f4c;
+}
+.studio .sheet {
+  width: min(100%, 1024px);
+  overflow: hidden;
+  border-radius: 5px;
+}
+.studio .paper {
+  padding: 26px 0;
+}
+.studio .actions {
+  gap: 10px;
+  margin-top: 27px;
+}
+.studio .rules .exception {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.festival {
+  background: #fffefa;
+  color: #141411;
+  padding: 4cqi 5cqi 4.6cqi;
+  font-family: Arial, Helvetica, sans-serif;
+  letter-spacing: -0.02em;
+}
+.fair-nav,
+.fair-row,
+.lineup,
+.counter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fair-nav {
+  font-size: clamp(15px, 2cqi, 21px);
+  padding-bottom: 2.5cqi;
+  border-bottom: 2px solid;
+}
+.fair-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.7cqi;
+  letter-spacing: -0.067em;
+  font-size: clamp(21px, 3.6cqi, 37px);
+  font-weight: 800;
+  line-height: 1;
+}
+.fair-logo svg {
+  width: 4cqi;
+  min-width: 25px;
+}
+.festival h1 {
+  font-weight: 700;
+  line-height: 0.9;
+  font-size: 13cqi;
+  letter-spacing: -0.075em;
+  margin: 0;
+  color: inherit;
+  text-wrap: initial;
+}
+.festival[data-type='Georgia'] h1 {
+  font-size: 13.5cqi;
+  line-height: 0.87;
+  font-weight: normal;
+  letter-spacing: -0.082em;
+}
+.festival[data-type='monospace'] h1 {
+  font-size: 11.5cqi;
+  line-height: 1;
+  letter-spacing: -0.11em;
+}
+.festival h2 {
+  font:
+    600 clamp(18px, 2.6cqi, 28px)/1.1 Arial,
+    sans-serif;
+  letter-spacing: -0.05em;
+}
+.festival p {
+  color: inherit;
+  font-size: clamp(16px, 2.35cqi, 24px);
+  line-height: 1.32;
+  max-width: 30ch;
+  margin: 2.9cqi 0;
+}
+.festival button {
+  font:
+    600 clamp(15px, 1.9cqi, 19px)/1.3 Arial,
+    sans-serif;
+  letter-spacing: -0.02em;
+  padding: 1.45cqi 2.35cqi;
+  min-height: 42px;
+  color: white;
+  background: #161613;
+  gap: 2.4cqi;
+}
+.festival button:hover {
+  background: #363632;
+}
+.festival .spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 49%;
+  gap: 5%;
+  align-items: center;
+  margin: 4cqi 0;
+}
+.festival figure {
+  margin: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.print {
+  width: 97%;
+  height: auto;
+}
+.fair-row {
+  font-size: clamp(15px, 2cqi, 21px);
+  border-top: 1.5px solid;
+  padding-top: 2.4cqi;
+}
+.lineup,
+.passes > h1 {
+  margin: 3.6cqi 0;
+}
+.program .spread {
+  grid-template-columns: 44% 1fr;
+  margin-bottom: 0;
+}
+.program h1,
+.passes h1 {
+  font-size: 11cqi;
+}
+.program[data-type='Georgia'] h1,
+.passes[data-type='Georgia'] h1 {
+  font-size: 11.5cqi;
+}
+.events > div {
+  padding: 2.3cqi 0;
+  border-top: 1.5px solid;
+}
+.events > div:last-of-type {
+  border-bottom: 1.5px solid;
+}
+.events span {
+  display: block;
+  font-size: clamp(15px, 1.95cqi, 20px);
+  margin-bottom: 1cqi;
+}
+.events h2 {
+  font-size: clamp(19px, 3.3cqi, 34px);
+}
+.visit h2 {
+  margin-bottom: 1em;
+}
+.counter {
+  margin: 3cqi 0;
+  font-size: clamp(20px, 3cqi, 30px);
+  gap: 2cqi;
+  border-block: 1.5px solid;
+  padding: 2cqi 0;
+}
+.counter button {
+  min-height: 40px;
+  width: 40px;
+  padding: 4px;
+  line-height: 1.2;
+  font-size: 24px;
+}
+.counter strong {
+  margin-left: auto;
+}
+.passes .spread {
+  margin-bottom: 0;
+  grid-template-columns: minmax(0, 1fr) 43%;
+}
+@container (max-width:610px) {
+  .fair-nav {
+    gap: 14px;
+  }
+  .fair-nav span {
+    text-align: right;
+    font-size: 14px;
+  }
+  .fair-row {
+    align-items: start;
+    flex-direction: column;
+    gap: 9px;
+    padding: 18px 0 6px;
+  }
+  .festival .spread {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin: 22px 0;
+  }
+  .home .spread > div {
+    display: grid;
+    grid-template-columns: 46% 1fr;
+    align-items: center;
+    column-gap: 6%;
+  }
+  .home h1 {
+    grid-row: span 2;
+  }
+  .festival figure {
+    aspect-ratio: 1.45;
+  }
+  .print {
+    width: 69%;
+  }
+  .festival button {
+    padding: 10px 14px;
+  }
+  .home .spread button {
+    margin-top: 10px;
+    max-width: 190px;
+  }
+  .festival p {
+    margin: 5px 0;
+  }
+  .lineup,
+  .passes > h1 {
+    margin: 24px 0;
+  }
+  .counter {
+    margin: 18px 0;
+    padding: 13px 0;
+  }
+  .events > div {
+    padding: 15px 0;
+  }
+}
+@container (max-width:425px) {
+  .festival {
+    padding: 20px;
+  }
+  .fair-nav {
+    padding-bottom: 14px;
+  }
+  .fair-nav span {
+    max-width: 140px;
+  }
+  .home .spread > div {
+    display: block;
+  }
+  .home h1,
+  .home[data-type] h1 {
+    font-size: 15cqi;
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+  .home h1 br {
+    display: none;
+  }
+  .home h1 {
+    word-spacing: 0;
+  }
+  .festival p {
+    font-size: 16px;
+  }
+  .festival .lineup {
+    gap: 12px;
+  }
+  .program .lineup h1 {
+    font-size: 10cqi;
+  }
+  .program button {
+    gap: 4px;
+    font-size: 14px;
+    padding: 8px;
+  }
+}
+@media (max-width: 910px) {
+  header {
+    height: auto;
+    min-height: 98px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 9px 5% 0;
+  }
+  .samples {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-content: space-between;
+    gap: 9px;
+  }
+  .samples button {
+    height: 45px;
+    font-size: 15px;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .brand svg {
+    width: 28px;
+  }
+  header a {
+    font-size: 15px;
+  }
+}
+@media (max-width: 800px) {
+  .studio aside {
+    display: contents;
+  }
+  .studio .steps {
+    padding: 14px 5% 0;
+  }
+  .studio aside h1 {
+    margin: 12px 5% 5px;
+    font-size: 36px;
+  }
+  .studio .control {
+    margin: 0 5% 18px;
+  }
+  .studio .stage {
+    padding: 12px 5% 0;
+    margin: 13px 0 19px;
+  }
+  .studio .paper {
+    padding: 14px 0 18px;
+  }
+  .studio .tools button {
+    padding: 5px 10px;
+  }
+  .studio .actions {
+    margin: 6px 5% 22px;
+  }
+  .studio .rules {
+    margin-inline: 5%;
+  }
+  .studio .choice button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 390px) {
+  .samples button {
+    font-size: 14px;
+  }
+  .studio .tools code {
+    font-size: 14px;
+  }
+}

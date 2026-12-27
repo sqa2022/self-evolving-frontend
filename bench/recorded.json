@@ -1,0 +1,17 @@
+{
+  "plain": {
+    "lint": "/* Team stylesheet */\n@media (min-width: 800px) {\n    #overview + table th,\n    #overview + table td {\n        padding: 8px 10px;\n        font-size: 14px;\n        line-height: 20px;\n    }\n\n    #overview + table th {\n        font-family: Arial, Helvetica, sans-serif;\n        font-weight: 700;\n    }\n}\n",
+    "coverage": "/* Team stylesheet */\n@media (min-width: 800px) {\n    .coverage-summary th,\n    .coverage-summary td {\n        padding: 8px 10px;\n        font-size: 14px;\n        line-height: 20px;\n    }\n\n    .coverage-summary th {\n        font-family: Arial, Helvetica, sans-serif;\n        font-weight: 700;\n    }\n}\n",
+    "reference": "/* Team stylesheet */\n@media (min-width: 800px) {\n    .params th,\n    .params td {\n        padding: 8px 10px;\n        font-size: 14px;\n        line-height: 20px;\n    }\n\n    .params th {\n        font-family: Arial, Helvetica, sans-serif;\n        font-weight: 700;\n    }\n}\n"
+  },
+  "guide": {
+    "lint": "/* Team stylesheet */\n@media (min-width: 800px) {\n    body > table th {\n        padding-block: 11px;\n        font-size: 15px;\n        text-transform: uppercase;\n    }\n\n    body > table td {\n        padding-block: 7px;\n    }\n}\n",
+    "coverage": "/* Team stylesheet */\n@media (min-width: 800px) {\n    .coverage-summary th {\n        padding-block: 11px;\n        font-size: 15px;\n        text-transform: uppercase;\n    }\n\n    .coverage-summary td {\n        padding-block: 7px;\n    }\n}\n\n/* Keep the longer uppercase headings and sort arrows on one line. */\n@media (min-width: 800px) and (max-width: 840px) {\n    .coverage-summary .sorter {\n        margin-left: 2px;\n    }\n}\n",
+    "reference": "/* Team stylesheet */\n@media (min-width: 800px) {\n    .params th {\n        padding-block: 11px;\n        font-size: 15px;\n        text-transform: uppercase;\n    }\n\n    .params td {\n        padding-block: 7px;\n    }\n}\n"
+  },
+  "learned": {
+    "lint": "/* Team stylesheet */\n@media (min-width: 800px) {\n    body > table th {\n        padding-block: 11px;\n        font-size: 15px;\n        text-transform: uppercase;\n    }\n\n    body > table td {\n        padding-block: 7px;\n    }\n}\n",
+    "coverage": "/* Team stylesheet */\n@media (min-width: 800px) {\n    .coverage-summary th {\n        padding-block: 11px;\n        font-size: 15px;\n        text-transform: uppercase;\n    }\n\n    .coverage-summary td {\n        padding-block: 7px;\n    }\n}\n\n/* Keep all ten columns visible at the narrow end of the desktop range. */\n@media (min-width: 800px) and (max-width: 839px) {\n    .coverage-summary th {\n        padding-inline: 6px;\n    }\n}\n",
+    "reference": "/* Team stylesheet */\n@media (min-width: 800px) {\n    .params th {\n        padding-block: 11px;\n        font-size: 15px;\n        text-transform: uppercase;\n    }\n\n    .params td {\n        padding-block: 7px;\n    }\n}\n"
+  }
+}

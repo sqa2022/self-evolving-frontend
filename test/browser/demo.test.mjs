@@ -28,6 +28,7 @@ async function open(t, width = 1366) {
   await page.goto(pathToFileURL('dist/index.html').href)
   const button = (name) => page.getByRole('button', { name, exact: true })
   const click = (name) => button(name).click()
+  await click('Tables')
   const css = (el, prop) =>
     page
       .locator(el)
@@ -116,15 +117,46 @@ test('the offline demo fits narrow and wide viewports', async (t) => {
   const { page, click } = await open(t)
   for (const width of [320, 375, 390, 768, 801, 924, 1080, 1280, 1920]) {
     await page.setViewportSize({ width, height: 820 })
-    for (const tab of ['Tables', 'Forms', 'Your CSS']) {
+    for (const tab of ['Website', 'Tables', 'Forms', 'Your CSS']) {
       await click(tab)
       const sizes = await page.evaluate(() => [
         document.documentElement.scrollWidth,
         document.documentElement.clientWidth
       ])
       assert.ok(sizes[0] <= sizes[1], tab + ' overflow at ' + width + 'px')
+      if (tab === 'Website')
+        assert.ok(await page.locator('.festival').evaluate((el) => el.scrollWidth <= el.clientWidth + 1))
     }
   }
+})
+
+test('three pages share only consistent decisions and preserve ticket interactions', async (t) => {
+  const { page, click, css } = await open(t)
+  await click('Website')
+  await click('Plan your visit')
+  await click('Close')
+  await click('Serif')
+  await click('Rose')
+  await click('Pill')
+  await click('Try on program')
+  assert.equal(await css('.program h1', 'fontFamily'), 'Georgia')
+  await click('Saturday')
+  assert.ok(await page.getByText('Making a zine').isVisible())
+  await click('Lime')
+  await click('Try on tickets')
+  assert.equal(await css('.passes figure', 'backgroundColor'), 'rgb(255, 88, 46)')
+  assert.equal(await page.getByRole('checkbox').count(), 2)
+  assert.equal(await css('.passes h1', 'fontFamily'), 'Georgia')
+  await click('Add pass')
+  await click('Original')
+  assert.equal(await css('.passes h1', 'fontFamily'), 'Arial')
+  await click('With edits')
+  assert.equal(await page.getByLabel('Pass count').innerText(), '2')
+  await page.getByRole('checkbox', { name: /Display type/ }).uncheck()
+  await click('View SKILL.md')
+  const text = await page.locator('pre').innerText()
+  assert.match(text, /2 examples favor 40px/)
+  assert.doesNotMatch(text, /Georgia|background-color/)
 })
 
 test('pasted CSS stays inert and exports only selected declarations', async (t) => {

@@ -1,3 +1,4 @@
+import { resolvePreference, patterns, explainPattern } from './transfer.mjs'
 export const helper = 'label-only help'
 const helpRule = {
   role: 'field',
@@ -28,6 +29,10 @@ export function infer(topic, before, after) {
   const warnings = new Set()
   for (const [frame, previous] of Object.entries(before)) {
     const current = after[frame]
+    if (!current && frame.startsWith('@media ')) {
+      warnings.add('Missing CSS condition ' + frame + '. Check the cascade by hand.')
+      continue
+    }
     if (!current) throw Error('Missing matching capture for ' + frame)
     const next = new Map(current.map((item) => [item.key, item]))
     const unstable = new Set()
@@ -86,18 +91,43 @@ export function match(item, rule) {
 }
 
 export function audit(rules, captures) {
-  return rules.map((rule) => {
-    let repeat = 0
-    let kept = 0
-    for (const frame of rule.frames) {
-      for (const item of captures[frame] ?? []) {
-        const state = match(item, rule)
-        if (state === 'repeat') repeat++
-        if (state === 'kept') kept++
+  const results = rules.map((rule) => ({ rule, repeat: 0, kept: 0, findings: [] }))
+  const rows = new Map(results.map((row) => [row.rule, row]))
+  const properties = new Set(rules.map((r) => r.property))
+  for (const [frame, items] of Object.entries(captures)) {
+    for (const item of items) {
+      if (item.help === 'echo') {
+        const hint = results.find((r) => r.rule.property === helper && r.rule.frames.includes(frame))
+        if (hint) hint.repeat++
+      }
+      for (const [property, value] of Object.entries(item.styles)) {
+        if (!properties.has(property)) continue
+        const result = resolvePreference(rules, { ...item, role: target(item, property) }, property, frame)
+        if (!result) continue
+        const { rule, kind, evidence, sources } = result
+        const row = rows.get(rule)
+        if (kind === 'kept') {
+          row.kept++
+          continue
+        }
+        if (kind === 'exact' || kind === 'transfer') row.repeat++
+        const location = item.locations?.[property]
+        if (location || kind === 'review' || kind === 'conflict')
+          row.findings.push({
+            kind,
+            frame,
+            role: item.role,
+            property,
+            value,
+            to: kind === 'conflict' ? null : rule.to,
+            evidence,
+            sources,
+            ...location
+          })
       }
     }
-    return { rule, repeat, kept }
-  })
+  }
+  return results
 }
 
 export function title(rule) {
@@ -108,6 +138,10 @@ export function title(rule) {
 
 export function exception(rule) {
   if (rule.except) return rule.except
+  if (rule.property.endsWith('color'))
+    return 'Check contrast on the actual background, including focus and disabled states.'
+  if (rule.property === 'font-family')
+    return 'Use the project font stack when the preferred family is unavailable.'
   if (rule.property === helper)
     return 'Keep constraints, consequences, examples, validation and shared help. Remove a dangling aria-describedby reference with its hint.'
   if (rule.role.startsWith('numeric ')) return 'Leave names, identifiers and text columns alone.'
@@ -171,5 +205,7 @@ export function markdown(rules, name = 'frontend-preferences') {
     }
     lines.push('')
   }
+  const cross = patterns(rules)
+  if (cross.length) lines.push('## Across screens', '', ...cross.map((p) => '- ' + explainPattern(p)), '')
   return lines.join('\n')
 }

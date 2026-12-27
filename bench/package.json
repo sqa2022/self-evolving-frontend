@@ -1,0 +1,16 @@
+{
+  "name": "frontend-report-trial",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepareReports": "node reports.mjs",
+    "score": "node grade.mjs"
+  },
+  "dependencies": {
+    "eslint": "9.39.5",
+    "istanbul-lib-coverage": "3.2.2",
+    "istanbul-lib-report": "3.0.1",
+    "istanbul-reports": "3.2.0",
+    "jsdoc": "4.0.5"
+  }
+}

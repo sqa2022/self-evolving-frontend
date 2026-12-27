@@ -105,9 +105,17 @@ export function recall(paths, topic, surface) {
   return active(all(paths), topic, surface)
 }
 
-export function learn(rules, candidates) {
+export function learn(rules, candidates, projectKey = '') {
   for (const candidate of candidates) {
     const overlap = rules.filter((r) => slot(r) === slot(candidate))
+    if (candidate.origin) {
+      const prior = overlap.filter(
+        (r) => r.to === candidate.to && r.frames.join() === candidate.frames.join()
+      )
+      const source = projectKey + 'screen:' + candidate.origin
+      candidate.seen = [...new Set([...prior.flatMap((r) => r.seen ?? []), source])].slice(-32)
+      if (prior.length) candidate.feedback = prior.at(-1).feedback
+    }
     for (const old of overlap) {
       old.frames = old.frames.filter((frame) => !candidate.frames.includes(frame))
       if (!old.frames.length) rules.splice(rules.indexOf(old), 1)

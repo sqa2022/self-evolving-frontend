@@ -1,86 +1,95 @@
 # Self-Evolving Frontend
 
-A frontend skill that learns from the edits you make after your coding agent finishes.
+**An Agent Skill that learns from the UI edits you make between tasks.**
 
-You tighten the rows in a table, line up the numbers and leave the mobile layout alone. The next time your agent builds a table, it can reuse those decisions and check the result in a browser.
+You trim the padding in a table from 14px to 8px. The next time you ask your coding agent for a report, it picks up the edit and asks if that spacing should apply to other tables. Once you say yes, it checks the new report against the same rule, even if the class names have changed.
+
+[**Try it in your browser**](https://sqa2022.github.io/self-evolving-frontend/) &nbsp; · &nbsp; [Install as a Codex plugin](#installation-options) &nbsp; · &nbsp; [Offline demo](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/demo.html) &nbsp; · &nbsp; [Read the skill](skills/self-evolving-frontend/SKILL.md) &nbsp; · &nbsp; [Three-project trial](bench/README.md)
 
 ```sh
 npx skills add sqa2022/self-evolving-frontend --agent codex
 ```
 
-**[Download the interactive demo](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/demo.html)** · [Skill ZIP](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/self-evolving-frontend.zip) · [Read the skill](skills/self-evolving-frontend/SKILL.md)
+[![Change the typography and poster ink on a festival home page. See the program inherit the edits and review the ticket page.](docs/studio.gif)](https://sqa2022.github.io/self-evolving-frontend/)
 
-[![Edit a bundle report, compare two versions of a test run and choose which rules to keep](docs/transfer.gif)](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/demo.html)
+Change the poster ink again on the program page. The ticket page will keep the shared choices and leave the disputed color alone. The demo uses the same rule engine as the installed skill and runs entirely in your browser.
 
-Open `demo.html` in a browser. Change the table or form, then pick between two versions of a different screen. **Your CSS** accepts your own before and after snippets. You can download the selected changes as a standalone `SKILL.md`. The demo works offline.
+## Start with a real task
 
-## Try it on a change you already made
+After installation, open a new session in your project. Here is a prompt to start an ongoing workflow.
 
-Install from your project root with the command above. Start a new Codex session and point it at a file you just edited.
+> $self-evolving-frontend Build the test suites table. Learn from the frontend edits I make in this project between tasks.
 
-> $self-evolving-frontend Compare my edits to src/table.css with HEAD. Show me what you'd carry over to the next table.
+The agent saves style observations for the UI files it just finished. Edit the code as usual. In a later session, ask for another screen.
 
-Review the proposed changes. You can keep just one.
+> $self-evolving-frontend Add a build history page. I tightened the rows on the suites page. Keep that change on desktop. Leave the new mobile layout alone.
 
-> Remember the tighter rows for this project. Only use them from 900px up. The alignment change was a one-off.
+The agent reads the changes, saves the approved preference, implements the page and checks the result. It handles the commands. If you have an existing change in Git, start there instead.
 
-On a later task, ask for a new screen.
+> $self-evolving-frontend Compare src/table.css with HEAD. Show me what you would carry over to another table.
 
-> $self-evolving-frontend Build the test history table. Use my saved preferences and check the desktop and phone layouts.
+## Installation options
 
-Your agent writes the component. The helper compares source or rendered elements, remembers the choices you approve and flags old values that show up again. It needs Node 22+. Git is required for revision comparisons. There is no separate model API or background service.
+Choose one. Both run the same [Agent Skill](https://agentskills.io/specification) and use the same local memory. Node 22+ is required. Git enables revision comparisons and patch export.
 
-For other agents, use the [skills installer](https://github.com/vercel-labs/skills) or unpack the ZIP into your agent's skills directory. Keep the entire `self-evolving-frontend/` folder together.
+- **Standalone skill.** Use the command above from your app root. For other agents, choose a target with the [skills CLI](https://github.com/vercel-labs/skills) or unpack the [skill ZIP](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/self-evolving-frontend.zip) into the agent's skills folder.
+- **Codex plugin.** Add this repository as a plugin source and install the bundled skill.
 
-## What it can learn
+```sh
+codex plugin marketplace add sqa2022/self-evolving-frontend
+codex plugin add self-evolving-frontend@frontend-tools
+```
 
-| Edit | What carries over | Where it stops |
-| --- | --- | --- |
-| Reduce vertical padding in desktop table cells | The observed change, scoped to the matching view | Untouched phone layouts and rows with a different starting value |
-| Right-align measured quantities | Numeric cells and headers can be selected separately | Text columns and common ID columns |
-| Remove “Enter your workspace name” below “Workspace name” | A short English hint that only restates its label | Consequences, constraints, errors, links and shared descriptions |
-| Change a CSS token | The old and new declarations for that selector | Other selectors, nested rules and ambiguous duplicates |
-| Revise a React component or Tailwind classes | A reviewed instruction with a specific exception | Unapproved inferences about the purpose of a diff |
+Explicitly invoke the skill if the agent does not select it. The skill runs during a task. There is no file watcher, account or separate model API.
 
-**Source mode** works with named files. The automatic CSS reader handles simple selectors and common spacing, type, alignment and radius declarations. The agent can propose a written rule for more complex changes.
+## What the agent learns
 
-**Rendered mode** works with a local app or HTML fixture. Ask the agent to mark a finished component before you edit it. It captures the same region before and after at 1280 and 390 CSS pixels. A local review page shows both versions. For this mode, have Playwright and a Chromium browser available in your app.
+| Evidence | What happens on the next task |
+| --- | --- |
+| One approved change from 14px to 8px in `.suites td` | `.builds td` starting at 14px is flagged with the file and line. |
+| Two screens independently favor 8px | A nearby starting value can prompt a review. The helper leaves it out of generated patches. |
+| Two screens favor different values | The original scopes stay separate. The agent sees a conflict on an unfamiliar table. |
+| You reject a preference on another screen | It stops appearing there. Two distinct rejections pause a rule when they outnumber approvals. |
+| A form hint repeats the label | A rendered comparison can recognize the removal. Constraints, shared help, links and errors have separate checks. |
+
+The skill updates its preference rules and the evidence behind them. The installed code and model weights stay fixed. Personal scope across projects requires an explicit choice. Project decisions take precedence.
+
+## What it can inspect
+
+**Source files.** Compare CSS, simple pixel-width media queries and literal utility classes on native tags in JSX, TSX, Vue, HTML, Svelte and Astro. Dynamic class expressions and nested CSS need a browser check or a reviewed instruction. For eligible CSS changes the agent can generate a Git patch without editing your files.
+
+**Rendered pages.** Use a trusted local fixture and a stable selector. Playwright captures the same component at 390 and 1280 CSS pixels with light or dark mode. A local HTML review shows both versions. The adapter uses Playwright, @playwright/test or playwright-core from your project and a Chromium browser. If needed, install them in that project.
 
 ```sh
 npm install -D playwright
 npx playwright install chromium
 ```
 
-Already have Chrome or Edge? The helper can use either. See the [command guide](skills/self-evolving-frontend/references/learning.md) for capture settings, dark mode and manual review.
+**Local memory.** Ongoing learning is opt-in. Handoffs keep relative paths, selectors and observed styles. Explicit comparison drafts can contain source and screenshots until you keep or discard them. The helper stores data under `~/.self-evolving-frontend` and sends no telemetry. Ask your agent to stop tracking, undo a choice or export reviewed preferences to a standalone `SKILL.md`. Review any private selectors or notes before sharing.
 
-## What changes over time
+[Command guide and storage details](skills/self-evolving-frontend/references/learning.md)
 
-Preferences stay in the project by default. You can explicitly save one across projects. Project choices take precedence for overlapping cases.
+## How well does it transfer?
 
-When you reject a preference on another screen, it stops appearing there. Two distinct rejections pause a rule if they outnumber approvals. Later feedback can restore it. The helper keeps 20 revisions for undo. The learning happens in the rule set. The model weights and installed scripts stay fixed.
+We gave three isolated agent sessions the same task on HTML generated by ESLint, Istanbul and JSDoc. The team had four specific preferences per report. A separate browser script checked computed styles, narrow screens and interactions.
 
-Drafts can contain source and screenshots. They live under `~/.self-evolving-frontend` and are removed on keep or discard. The helper sends no telemetry. Use sample data for captures and review any selectors or handwritten notes before sharing an export.
+| Information available | ESLint | Istanbul | JSDoc |
+| --- | ---: | ---: | ---: |
+| Task alone | 0/4 | 0/4 | 0/4 |
+| Task and a hand-written AGENTS.md | 4/4 | 4/4 | 4/4 |
+| Task and two examples learned by the skill | 4/4 | 4/4 | 4/4 |
 
-## Reproduce a transfer
-
-An agent received an edited **Test suites** table and a separate **Build history** page. It recovered the 900px breakpoint from the source diff and applied three approved changes to the second page.
-
-| Build history, 1280px | Matching old values before | After |
-| --- | ---: | ---: |
-| Cell padding | 6 | 0 |
-| Numeric cell alignment | 4 | 0 |
-| Numeric header alignment | 2 | 0 |
-
-These counts describe one two-row fixture. The [browser test](test/browser/transfer.test.mjs) also checks 390, 899, 900 and 1280px. The replay applies the [recorded patch](examples/builds.reviewed.css) and runs the actual CLI on both versions. It does not call a model.
+The skill matched the explicit guide in this trial. The task-only agent had no access to the intended numbers. These are matches to one team's preferences. They say little about which design people would prefer. [Inspect the task, CSS patches and grading method](bench/README.md).
 
 ```sh
 git clone https://github.com/sqa2022/self-evolving-frontend.git
 cd self-evolving-frontend
 npm ci
+npm ci --prefix bench --ignore-scripts
 npx playwright install chromium
-npm run replay
+npm run reports
 ```
 
-Run `npm run demo` to try the editor locally or `npm run check` for the full test suite.
+The replay generates the reports again and uses the saved agent edits. Run `npm run demo` to try the site locally, `npm run replay` for a small before-and-after capture, or `npm run check` for the test suite.
 
 [Contributing](CONTRIBUTING.md) · [MIT + NO CLAUDE license](LICENSE)
