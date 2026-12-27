@@ -125,6 +125,14 @@ Review samples text on the selected element and its descendants. It lists common
 ui check forms --url http://localhost:5173/account --selector main --exclude ".danger" --strict
 ```
 
+On a page that includes both the original and renamed tables, a selector match on the original cannot verify the others. Use the following command when the same default applies across the selected region.
+
+```sh
+ui check tables --url index.html --selector main --related --exclude ".finance,.settlements" --widths 641,1280 --strict
+```
+
+This checks all matching native elements in the region, including renamed tables. Use the actual CSS selectors for protected areas. Screen names alone do not identify DOM subtrees. Check those areas and the mobile override separately. This mode requires an explicit selector and refuses multiple applicable rules for the same tag and property at a given width.
+
 For simple CSS selectors the checker first looks for the exact selector. Failing that, it checks matching native elements inside the chosen scope. Results say `selector` or `element` and include the viewport, matches, repeated starting values and other values. CSS media rules apply only at matching widths. For source-to-browser comparisons you can exclude explicitly protected controls using `--exclude`. Check their intended appearance separately. Test intervening breakpoints and intentional variants yourself. The helper flags potential overflow, ambiguous ARIA references and some missing names. It cannot validate a complete interaction or accessibility flow.
 
 Both `check --strict` and `review --strict` exit 2 for repeated starting values or reported browser issues, 3 for unresolved findings, no observed styles or an entirely unmatched set of stored rules, and 1 for command errors. Inspect warnings even on exit 0. A partial match cannot verify other controls.

@@ -94,6 +94,7 @@ export async function capture({
   theme = 'light',
   probes = [],
   exclude,
+  related,
   widths = [1280, 390],
   review = false,
   screenshots = true
@@ -150,7 +151,7 @@ export async function capture({
           }
           if (probes.length)
             evidence.push(
-              ...(await root.evaluate(measureCSS, { probes, exclude })).map((item) => ({
+              ...(await root.evaluate(measureCSS, { probes, exclude, related })).map((item) => ({
                 ...item,
                 frame: key
               }))

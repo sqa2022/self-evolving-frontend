@@ -40,8 +40,8 @@ Run from your project root. Use a topic like tables, settings or billing.
   recall TOPIC [--on SCREEN]
   check TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN] [--strict]
   check TOPIC FILES... --patch OUTPUT.patch
-  check TOPIC --url URL [--selector CSS] [--exclude CSS]
-  review TOPIC --url URL [--widths 390,768,1280] [--selector CSS] [--theme both] [--report] [--strict]
+  check TOPIC --url URL [--selector CSS] [--exclude CSS] [--related] [--widths 390,1280]
+  review TOPIC --url URL [--widths 390,768,1280] [--selector CSS] [--related] [--exclude CSS] [--theme both] [--report] [--strict]
   clear-review TOPIC
   feedback ID yes|no --on SCREEN [--personal]
   list [--personal]
@@ -84,12 +84,23 @@ function diff(oldFiles, newFiles) {
   }
 }
 
-async function sample({ files, url, selector, theme, probes, exclude, widths, review, screenshots }) {
+async function sample({
+  files,
+  url,
+  selector,
+  theme,
+  probes,
+  exclude,
+  related,
+  widths,
+  review,
+  screenshots
+}) {
   if (!url && !files.length) throw Error('Choose component files or pass --url for a rendered component.')
   const sources = sourceFiles(files)
   const warnings = []
   const view = url
-    ? await capture({ url, selector, theme, probes, exclude, widths, review, screenshots })
+    ? await capture({ url, selector, theme, probes, exclude, related, widths, review, screenshots })
     : { frames: sourceFrames(sources, warnings), images: {} }
   return { ...view, sources, warnings }
 }
@@ -111,6 +122,7 @@ function find(rules, id) {
 
 const options = {
   widths: { type: 'string' },
+  related: { type: 'boolean' },
   report: { type: 'boolean' },
   revise: { type: 'boolean' },
   exclude: { type: 'string' },
@@ -168,8 +180,8 @@ export async function run(argv) {
     revise: '',
     discard: '',
     recall: 'on',
-    check: 'url selector theme on strict patch exclude',
-    review: 'url selector theme on strict exclude widths report',
+    check: 'url selector theme on strict patch exclude related widths',
+    review: 'url selector theme on strict exclude related widths report',
     'clear-review': '',
     feedback: 'on personal',
     list: 'personal',
@@ -244,8 +256,10 @@ export async function run(argv) {
     if (opt.patch && (!opt.patch.endsWith('.patch') || opt.url))
       throw Error('Use --patch NAME.patch with CSS files.')
     if (cmd === 'finish' && !opt.on) throw Error('Supply a screen with --on.')
-    if (!opt.url && (opt.exclude || opt.selector || opt.theme))
-      throw Error('Use --exclude, --selector or --theme with --url.')
+    if (!opt.url && (opt.exclude || opt.selector || opt.theme || opt.related || opt.widths !== undefined))
+      throw Error('Use --exclude, --selector, --related, --widths or --theme with --url.')
+    if (opt.related && (!opt.selector || !probes(rules).length))
+      throw Error('Use --related with --selector and a saved CSS preference for native elements.')
     const {
       frames,
       sources,
@@ -259,7 +273,7 @@ export async function run(argv) {
       files: rest,
       probes: opt.url ? probes(rules) : [],
       review: cmd === 'review',
-      widths: cmd === 'review' ? widthsFor(opt.widths) : undefined,
+      widths: cmd === 'review' || opt.widths !== undefined ? widthsFor(opt.widths) : undefined,
       screenshots: !!opt.report
     })
     const results = audit(rules, frames)

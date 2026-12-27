@@ -29,7 +29,7 @@ export function probes(rules) {
 
 // Runs in Playwright. Compare actual computed values at this viewport, including
 // overrides by later rules. A different starting value needs human review.
-export function measureCSS(root, { probes, exclude }) {
+export function measureCSS(root, { probes, exclude, related }) {
   const evidence = []
   const win = root.ownerDocument.defaultView
   if (exclude) root.matches(exclude)
@@ -65,10 +65,21 @@ export function measureCSS(root, { probes, exclude }) {
       )
     return s.startsWith('#') ? s.toLowerCase() : s
   }
-  for (const probe of probes) {
-    if (!probe.frames.some((f) => f === 'source' || win.matchMedia(f.slice(7)).matches)) continue
-    let items = select(probe.selector)
-    const via = items.length ? 'selector' : 'element'
+  const here = probes.filter((p) =>
+    p.frames.some((f) => f === 'source' || win.matchMedia(f.slice(7)).matches)
+  )
+  for (const probe of here) {
+    if (
+      related &&
+      here.some(
+        (p) => p !== probe && p.tag.toLowerCase() === probe.tag.toLowerCase() && p.property === probe.property
+      )
+    )
+      throw Error(
+        'Multiple preferences cover this element and property. Check individual selectors without --related.'
+      )
+    let items = select(related ? probe.tag : probe.selector)
+    const via = related ? 'related' : items.length ? 'selector' : 'element'
     if (!items.length) items = select(probe.tag)
     if (!items.length) continue
     const row = { index: probe.index, via, matched: 0, repeated: 0, other: 0 }

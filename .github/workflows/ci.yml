@@ -22,8 +22,6 @@ jobs:
             node: 22
           - os: windows-latest
             node: 24
-          - os: macos-latest
-            node: 24
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,6 +59,28 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+
+  # The website uses the Linux artifact. Keep the full macOS checks
+  # independent so a hosted runner queue cannot block Pages.
+  mac:
+    name: Node 24 on macOS 15
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium
+      - run: npm run check
+      - run: npm run sequence
+      - run: npm run package
+      - run: npm run field
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'sqa2022/self-evolving-frontend'

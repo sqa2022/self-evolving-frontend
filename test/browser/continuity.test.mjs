@@ -60,3 +60,40 @@ test('CSS preferences check the computed cascade at the right breakpoint and rep
   assert.ok(broken.issues.some((x) => x.kind === 'name'))
   assert.doesNotMatch(JSON.stringify(broken.issues), /Delete|Save/)
 })
+
+test('a scoped cross-table check covers renamed tables alongside the original and keeps exceptions separate', (t) => {
+  const app = sandbox(t)
+  const defaults = (selector, n) => '.' + selector + ' td{padding-block:' + n + 'px}'
+  function learn(selector, from, to) {
+    app.write('a.css', defaults(selector, from))
+    app.write('b.css', defaults(selector, to))
+    const edit = app.run('learn', 'tables', '--before', 'a.css', 'b.css', '--on', selector).candidates[0]
+    app.run('keep', 'tables', edit.id)
+  }
+  learn('history', 14, 10)
+  const draw = (n) =>
+    app.write(
+      'page.html',
+      '<style>' +
+        defaults('orders', n) +
+        defaults('history', 10) +
+        defaults('finance', 14) +
+        '@media(max-width:640px){.history td,.orders td{padding-block:16px}}</style><main>' +
+        ['history', 'orders', 'finance']
+          .map((id) => '<table class="' + id + '"><tr><td>Job</td></tr></table>')
+          .join('') +
+        '</main>'
+    )
+  draw(14)
+  const args = ['check', 'tables', '--url', 'page.html', '--widths', '641,1280', '--strict']
+  assert.match(app.exec([...args, '--related'], 1), /--selector/)
+  assert.equal(app.exec(args).coverage.matched, 2)
+  const scoped = [...args, '--selector', 'main', '--related', '--exclude', '.finance']
+  const repeated = app.exec(scoped, 2)
+  assert.equal(repeated.total, 2)
+  assert.ok(repeated.evidence.every((e) => e.via === 'related' && e.repeated === 1 && e.matched === 1))
+  draw(10)
+  assert.equal(app.exec(scoped).coverage.matched, 4)
+  learn('exceptions', 14, 12)
+  assert.match(app.exec(scoped, 1), /Multiple preferences/)
+})
