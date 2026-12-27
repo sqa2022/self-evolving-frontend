@@ -52,6 +52,8 @@ export function observe(root, elements) {
     UL: 'list',
     LI: 'list item',
     FORM: 'form',
+    FIGURE: 'figure',
+    ARTICLE: 'article',
     TABLE: 'table',
     DIALOG: 'dialog'
   }
@@ -126,10 +128,26 @@ export function observe(root, elements) {
         cells.every((cell) => cell && numeric.test(cell.innerText.trim()))
     }
     const props = [...boxes]
+    props.push('background-color')
+    if(leaf || isField) props.push('font-family','color')
     if (leaf || isField) props.push(...type)
     if (style.display.includes('flex') || style.display.includes('grid')) props.push('row-gap', 'column-gap')
     if (role === 'cell' || role === 'column header') props.push('text-align')
-    for (const prop of props) item.styles[prop] = style.getPropertyValue(prop)
+    for (const prop of props) {
+      let value=style.getPropertyValue(prop)
+      if(prop==='font-family'){
+        // Keep only the primary face. A font stack can include arbitrary CSS strings.
+        value=value.split(',')[0].trim().replace(/^["']|["']$/g,'')
+        if(!/^[\p{L}\p{N} _-]{1,64}$/u.test(value))continue
+      }
+      if(prop.endsWith('color')){
+        const match=/^rgb\((\d+), (\d+), (\d+)\)$/.exec(value)
+        if(match)value='#'+match.slice(1).map(s=>Number(s).toString(16).padStart(2,'0')).join('')
+        else if(!/^rgba?\([\d,. ]+\)$/.test(value))continue
+      }
+      item.styles[prop]=value
+    }
+    if (['title','heading','subheading'].includes(role) && item.styles['font-family']) item.dependentType=true
     for (const [name, keys] of [
       ['border-radius', boxes.slice(4)],
       ['padding-block', boxes.slice(0, 2)],

@@ -1,5 +1,5 @@
 import React from 'react'
-import { flatCSS } from '../skills/self-evolving-frontend/scripts/source.mjs'
+import { flatCSS } from '../skills/self-evolving-frontend/scripts/css.mjs'
 import { infer, title } from '../skills/self-evolving-frontend/scripts/engine.mjs'
 import { Icon } from './fixtures.jsx'
 

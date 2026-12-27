@@ -20,6 +20,7 @@
     "check": "npm test && npm run build && npm run test:browser"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.21",
     "esbuild": "0.28.2",
     "playwright": "1.66.1",
     "prettier": "3.10.3",

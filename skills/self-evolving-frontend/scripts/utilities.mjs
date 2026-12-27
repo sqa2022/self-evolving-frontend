@@ -1,7 +1,9 @@
+import { readJSX } from './jsx.mjs'
+
 // Review-only recognition of literal utility classes. Dynamic expressions,
 // interpolation, custom values and arbitrary variants belong to rendered mode.
 const attr = /\b(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)')/g
-const leaf = /<(button|label|input|select|h[123]|th|td|form|textarea|nav|li|table|fieldset)\b([^<>{}]*?)>/gi
+const leaf = /<(button|label|input|select|h[123]|th|td|form|textarea|nav|li|table|fieldset|article|section|figure|div|span|p|a)\b([^<>{}]*?)>/gi
 const group =
   /^(?:(sm|md|lg|xl|2xl|dark):)?(p[trblxy]?|m[trblxy]?|gap(?:-[xy])?|rounded|tracking|leading|font|text)-([a-z0-9.-]+)$/
 const sizes = new Set([
@@ -36,39 +38,52 @@ function utility(word) {
   if (key === 'font') key += '-' + (['sans', 'serif', 'mono'].includes(value) ? 'family' : 'weight')
   return (variant ? variant + ':' : '') + key
 }
-export function utilityItems(files) {
-  const result = []
-  for (const [file, source] of Object.entries(files)) {
-    if (!/\.(?:tsx|jsx|html?|vue|svelte|astro|mdx)$/.test(file)) continue
-    const code = source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|<script\b[^>]*>[\s\S]*?<\/script>/gi, (t) =>
-      ' '.repeat(t.length)
-    )
-    const tags = new Map()
-    for (const m of code.matchAll(leaf)) {
-      const tag = m[1].toLowerCase()
-      const i = tags.get(tag) ?? 0
-      tags.set(tag, i + 1)
-      const attributes = [...m[2].matchAll(attr)]
-      if (attributes.length !== 1 || /(?:^|\s)(?::class|v-bind:class)=/.test(m[2])) continue
-      const classes = attributes[0][1] ?? attributes[0][2]
-      if (/[\x60${}]/.test(classes)) continue
-      const styles = {},
-        locations = {},
-        seen = new Set()
-      for (const token of classes.matchAll(/\S+/g)) {
-        const prop = utility(token[0])
-        if (!prop) continue
-        if (seen.has(prop)) {
+
+const generic = new Set(['Utility div','Utility span','Utility p','Utility a'])
+function roleFor(role,classes){
+  if(!generic.has(role))return role
+  // Keep unlabelled containers local to their structural signature.
+  const anchors=classes.split(/\s+/).filter(x=>/^(?:flex|grid|border|shadow|inline-flex|overflow-hidden|overflow-auto|items-center|text-muted-foreground|sticky)$/.test(x))
+  if(!anchors.length)return
+  return role+' ['+[...new Set(anchors)].sort().join(' ')+']'
+}
+
+export function utilityItems(files,warnings=[]) {
+  const result=[]
+  for(const [file,source] of Object.entries(files)){
+    const tags=new Map()
+    const emit=(tag,classes,where)=>{
+      const role=roleFor(tag,classes)
+      if(!role)return
+      const index=tags.get(role)??0
+      tags.set(role,index+1)
+      const styles={},locations={},seen=new Set()
+      for(const token of classes.split(/\s+/)){
+        const prop=utility(token)
+        if(!prop||token.length>80)continue
+        if(seen.has(prop)){
           delete styles[prop]
           delete locations[prop]
           continue
         }
         seen.add(prop)
-        styles[prop] = token[0]
-        locations[prop] = { file, start: m.index, end: m.index + m[0].length, manual: true }
+        styles[prop]=token
+        locations[prop]={ file, start:where.start,end:where.end,manual:true }
       }
-      if (Object.keys(styles).length)
-        result.push({ key: file + '#' + tag + i, role: 'Utility ' + tag, styles, locations })
+      if(Object.keys(styles).length)result.push({key:file+'#'+role+':'+index,role,styles,locations})
+    }
+    if(/\.[jt]sx?$/.test(file)){
+      readJSX(file,source,emit,warnings)
+      continue
+    }
+    if(!/\.(?:html?|vue|svelte|astro|mdx)$/.test(file))continue
+    const code = source.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|<script\b[^>]*>[\s\S]*?<\/script>/gi, t=>' '.repeat(t.length))
+    for(const m of code.matchAll(leaf)){
+      const attributes=[...m[2].matchAll(attr)]
+      if(attributes.length!==1 || /(?:^|\s)(?::class|v-bind:class)=/.test(m[2]))continue
+      const classes=attributes[0][1]??attributes[0][2]
+      if(/[\x60${}]/.test(classes))continue
+      emit('Utility '+m[1].toLowerCase(),classes,{start:m.index,end:m.index+m[0].length})
     }
   }
   return result

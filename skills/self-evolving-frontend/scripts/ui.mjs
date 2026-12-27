@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
-import { resolve, basename } from 'node:path'
+import { resolve, basename, extname } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
@@ -14,18 +14,23 @@ import { infer, audit, title, exception, markdown, score } from './engine.mjs'
 import * as db from './memory.mjs'
 import * as sessions from './sessions.mjs'
 import { report } from './report.mjs'
+import { setup } from './setup.mjs'
 
 const help = `Self-Evolving Frontend
 
 Run from your project root. Use a topic like tables, settings or billing.
+  init [--write]
   brief TOPIC [--on SCREEN]
   track on|off
   handoff TOPIC FILES... --on SCREEN [--replace]
+  finish TOPIC FILES... --on SCREEN [--replace] [--strict]
   accept TOPIC IDS... [--context TEXT]
+  reject TOPIC IDS...
   skip TOPIC IDS...
   mark TOPIC [FILES...] [--url URL --selector CSS --theme light|dark|both] [--on SCREEN]
   learn TOPIC [--diff] [--rule TEXT --except TEXT]
   learn TOPIC --from REVISION FILES... [--on SCREEN] [--diff]
+  learn TOPIC --before OLD.css NEW.css [--on SCREEN] [--diff]
   keep TOPIC ID... [--context TEXT] [--personal]
   discard TOPIC
   recall TOPIC [--on SCREEN]
@@ -75,8 +80,9 @@ function diff(oldFiles, newFiles) {
 async function sample({ files, url, selector, theme }) {
   if (!url && !files.length) throw Error('Choose component files or pass --url for a rendered component.')
   const sources = sourceFiles(files)
-  const view = url ? await capture({ url, selector, theme }) : { frames: sourceFrames(sources), images: {} }
-  return { ...view, sources }
+  const warnings=[]
+  const view = url ? await capture({ url, selector, theme }) : { frames: sourceFrames(sources,warnings), images: {} }
+  return { ...view, sources,warnings }
 }
 
 const plain = (s) => !!s?.trim() && s.length <= 240 && !/[\x00-\x1f<>]/.test(s)
@@ -95,7 +101,9 @@ function find(rules, id) {
 }
 
 const options = {
+  write:{type:'boolean'},
   patch: { type: 'string' },
+  before:{type:'string'},
   ...Object.fromEntries(
     ['url', 'selector', 'theme', 'on', 'rule', 'except', 'context', 'from'].map((k) => [
       k,
@@ -128,13 +136,16 @@ export async function run(argv) {
   }
   if (opt.on) validate(opt.on)
   const allowed = {
+    init:'write',
     brief: 'on',
     track: '',
+    finish:'on replace strict',
     handoff: 'on replace',
     accept: 'context',
+    reject:'',
     skip: '',
     mark: 'url selector theme on replace',
-    learn: opt.from ? 'rule except diff on from' : 'rule except diff',
+    learn: opt.from ? 'rule except diff on from' : opt.before ? 'rule except diff on before' : 'rule except diff',
     keep: 'personal context',
     discard: '',
     recall: 'on',
@@ -150,11 +161,16 @@ export async function run(argv) {
     if (option !== 'json' && !allowed[cmd].split(' ').includes(option))
       throw Error('Unexpected --' + option + ' for ' + cmd)
   }
+  if(cmd==='init'){
+    if(arg)throw Error('Use init or init --write.')
+    const result=setup(opt.write)
+    return send(result,result.message)
+  }
   if (!['feedback', 'forget', 'undo', 'list'].includes(cmd)) validate(arg)
   if (
     (['undo', 'list'].includes(cmd) && arg) ||
     (['feedback', 'export'].includes(cmd) && rest.length !== 1) ||
-    (['brief', 'track', 'learn', 'recall', 'forget', 'discard'].includes(cmd) && rest.length && !opt.from)
+    (['brief', 'track', 'learn', 'recall', 'forget', 'discard'].includes(cmd) && rest.length && !opt.from && !opt.before)
   )
     throw Error('Check arguments with --help.')
   const topic = arg
@@ -174,7 +190,7 @@ export async function run(argv) {
         .join('\n') || 'No ' + scope + ' preferences.'
     )
   }
-  if (['recall', 'check', 'export'].includes(cmd)) {
+  if (['recall', 'check', 'export','finish'].includes(cmd)) {
     const rules = db.recall(paths, topic, opt.on)
     if (cmd === 'recall')
       return send(rules, [readable(rules), ...patterns(rules).map(explainPattern)].join('\n'))
@@ -191,7 +207,8 @@ export async function run(argv) {
     }
     if (opt.patch && (!opt.patch.endsWith('.patch') || opt.url))
       throw Error('Use --patch NAME.patch with CSS files.')
-    const { frames, sources } = await sample({ ...opt, files: rest })
+    if(cmd==='finish' && !opt.on)throw Error('Supply a screen with --on.')
+    const { frames, sources, warnings, issues=[] } = await sample({ ...opt, files: rest })
     const results = audit(rules, frames)
     const lines = []
     for (const row of results)
@@ -218,9 +235,29 @@ export async function run(argv) {
       } else lines.push('No unambiguous CSS edits. No patch written.')
     }
     const total = results.reduce((n, row) => n + row.repeat, 0)
-    if (opt.strict && total) process.exitCode = 2
+    const observed=Object.values(frames).reduce((n,items)=>n+items.length,0)
+    const matched=results.reduce((n,r)=>n+r.kept,0)
+    const unresolved=results.flatMap(row=>row.findings).filter(f=>['review','conflict','conditional'].includes(f.kind)).length
+    const coverage={observed,matched,unresolved}
+    if(!observed)warnings.push('Nothing was inspected. An empty result cannot verify the screen.')
+    if(rules.length && !total && !matched && !unresolved)warnings.push('None of the saved values matched. Review the rendered screen.')
+    if(opt.strict && (total || issues.length))process.exitCode=2
+    else if(opt.strict && (unresolved || !observed || (rules.length&&!matched)))process.exitCode=3
+    let saved=false
+    if(cmd==='finish'){
+      await db.locked(paths,async()=>{
+        if(!sessions.brief(paths,topic,opt.on).tracking)return
+        if(total||unresolved||!observed){
+          warnings.push('Handoff deferred. Review the findings and use handoff when resolved.')
+          return
+        }
+        sessions.handoff(paths,topic,opt.on,rest,opt.replace)
+        saved=true
+        lines.push('Saved style observations for '+opt.on+'.')
+      })
+    }
     return send(
-      { total, results, patch },
+      { total, results, patch, coverage, warnings,issues,saved },
       [
         results
           .map(
@@ -228,7 +265,7 @@ export async function run(argv) {
               `${summary(rule)}  ${repeat ? repeat + ' repeated' : kept ? 'matched' : 'needs review or no matching elements'}`
           )
           .join('\n') || 'No matching preferences.',
-        ...lines
+        ...lines,...warnings,...issues.map(i=>i.frame+'  '+i.message)
       ].join('\n')
     )
   }
@@ -240,15 +277,14 @@ export async function run(argv) {
           ? 'Handoffs enabled for this project.'
           : 'Handoffs removed. Approved preferences unchanged.'
       )
-    if (cmd === 'handoff')
-      return send(
-        sessions.handoff(paths, topic, opt.on, rest, opt.replace),
-        'Saved style observations for ' + opt.on + '.'
-      )
-    if (cmd === 'accept' || cmd === 'skip') {
+    if (cmd === 'handoff'){
+      const result=sessions.handoff(paths, topic, opt.on, rest, opt.replace)
+      return send(result,['Saved style observations for ' + opt.on + '.',...result.warnings].join('\n'))
+    }
+    if (cmd === 'accept' || cmd === 'skip' || cmd==='reject') {
       if (opt.context !== undefined && !plain(opt.context)) throw Error('Use one line for --context.')
-      const selected = sessions.resolveChanges(paths, topic, rest, cmd === 'accept', opt.context)
-      return send(selected, cmd === 'accept' ? readable(selected) : 'Skipped one-off edits.')
+      const selected = sessions.resolveChanges(paths, topic, rest, cmd === 'accept', opt.context,cmd==='reject')
+      return send(selected, cmd === 'accept' ? readable(selected) : cmd==='reject'?'Recorded screen exceptions.':'Skipped one-off edits.')
     }
     if (cmd === 'undo') {
       db.undo(paths, scope)
@@ -270,6 +306,14 @@ export async function run(argv) {
     const draft = paths.draft(topic)
     const output = paths.report(topic)
     let previous = db.read(draft)
+    if(cmd==='learn' && opt.before){
+      if(previous)throw Error('A draft already exists. Learn from it or discard it first.')
+      if(rest.length!==1 || extname(rest[0])!==extname(opt.before))throw Error('Choose before and after files with the same extension.')
+      const [key]=Object.keys(sourceFiles(rest))
+      const sources={[key]:Object.values(sourceFiles([opt.before]))[0]}
+      const warnings=[]
+      previous={settings:{files:rest,on:opt.on},baseline:{sources,frames:sourceFrames(sources,warnings),images:{},warnings}}
+    }
     if (cmd === 'learn' && opt.from) {
       if (previous) throw Error('A draft already exists. Learn from it or discard it first.')
       previous = fromGit(opt.from, rest, opt.on)
@@ -283,8 +327,8 @@ export async function run(argv) {
       db.save(draft, { settings, baseline })
       db.clear(output)
       return send(
-        { topic, frames: Object.keys(baseline.frames) },
-        'Saved a local baseline for ' + topic + '.'
+        { topic, frames: Object.keys(baseline.frames),warnings:baseline.warnings,issues:baseline.issues },
+        ['Saved a local baseline for ' + topic + '.',...baseline.warnings].join('\n')
       )
     }
     if (!previous) throw Error('No draft for ' + topic + '. Mark a baseline first.')
@@ -313,6 +357,8 @@ export async function run(argv) {
     const { settings, baseline } = previous
     const edited = await sample(settings)
     const { rules, warnings } = infer(topic, baseline.frames, edited.frames)
+    warnings.push(...new Set([...(baseline.warnings??[]),...edited.warnings]))
+    for (const issue of edited.issues??[])warnings.push(issue.frame+'  '+issue.message)
     if (opt.rule || opt.except) {
       if (
         JSON.stringify(baseline.sources) === JSON.stringify(edited.sources) &&

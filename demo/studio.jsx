@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react'
 import { Icon } from './fixtures.jsx'
-import { flatCSS } from '../skills/self-evolving-frontend/scripts/source.mjs'
+import { flatCSS } from '../skills/self-evolving-frontend/scripts/css.mjs'
 import { infer, audit } from '../skills/self-evolving-frontend/scripts/engine.mjs'
 import { family } from '../skills/self-evolving-frontend/scripts/transfer.mjs'
 
