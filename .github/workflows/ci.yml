@@ -34,6 +34,7 @@ jobs:
       - run: npx playwright install chromium
         if: runner.os == 'Windows'
       - run: npm run check
+      - run: npm run field
       - if: runner.os == 'Linux'
         run: npm ci --prefix bench --ignore-scripts
       - if: runner.os == 'Linux'

@@ -2,23 +2,37 @@
 
 Run `node "<skill-dir>/scripts/ui.mjs"` in the project root in place of `ui`. Add `--json` for structured results. Choose short lowercase topic and screen names with hyphens. A topic is a family of components. A screen is one example.
 
+## Project setup
+
+Use `ui init` to preview an optional reminder. Only after the user requests the edit, run `ui init --write`. It appends a marked block to AGENTS.md once. Remove that block to stop the reminder. No paths, examples or preferences are written there. Tracking is separate.
+
 ## Continue across tasks
 
 Run these commands for the developer. Turn on handoffs only when the user has asked to learn from ongoing edits in this project.
 
 ```sh
 ui track on
-ui handoff tables src/suites.css --on suites
+ui finish tables src/suites.css --on suites
 ```
 
-At the beginning of the next table task, `ui brief tables --on builds` reads the saved style observations and the current named files. It reports approved decisions separately from unconfirmed changes. For example, the user might have changed a hover state temporarily but wants tighter row padding on all desktop tables.
+The finish command checks the current file and saves a handoff only when tracking is enabled and no repeated or unresolved edits remain. For reviewed exceptions, use `ui handoff tables src/suites.css --on suites`. Hand off only files you finished. At the beginning of the next table task, `ui brief tables --on builds` reads the saved style observations and the current named files. It reports approved decisions separately from unconfirmed changes. For example, the user might have changed a hover state temporarily but wants tighter row padding on all desktop tables.
 
 ```sh
 ui accept tables 6b2ffb8e23ec --context "Only in desktop tables."
 ui skip tables 59f13c3d8ac2
 ```
 
+When a pending edit changes a previous project preference on a different screen, confirm its scope. For a screen exception use `ui reject tables ID` with the pending ID. This records negative feedback for the original project rule and avoids learning the reverse as a new default. For a deliberate new default use `accept`, and for a change that means nothing beyond this task use `skip`. Personal rules require separate feedback with `--personal`.
+
 Use actual IDs from the current brief. If an edit has changed since review, get a fresh brief. Handoffs save selected style values, selectors and relative file paths. They never start a watcher or store screenshots. They cover up to 16 recent screens per project. A new handoff replaces the previous one for that screen or overlapping file set. A pending change needs a decision before handing off those same files again. Run `ui track off` to remove all handoffs for this project.
+
+## Compare two supplied versions
+
+```sh
+ui learn forms --before old.tsx new.tsx --on invitations
+```
+
+Use two files with the same extension in the current app. The helper aligns them as two states of one component. It creates a review draft. Confirm the IDs and use `keep` or `discard` below.
 
 ## Already edited a file?
 
@@ -26,7 +40,7 @@ Use actual IDs from the current brief. If an edit has changed since review, get 
 ui learn tables --from HEAD src/table.css --on bundles
 ```
 
-This reads the named files at a Git revision and compares them with the working tree, including staged and unstaged edits. Choose the revision the user actually edited. Keep both versions local. To inspect a JSX or utility-class change, add `--diff` and follow the manual review steps below. After this first comparison a draft exists. Omit `--from` and filenames on the next `learn`.
+This reads the named files at a Git revision and compares them with the working tree, including staged and unstaged edits. Choose the revision the user actually edited. Keep both versions local. Use `--diff` to inspect the exact source change. After this first comparison a draft exists. Omit `--from` and filenames on the next `learn`.
 
 ## Capture before an edit
 
@@ -39,7 +53,7 @@ Use a stable fixture with non-sensitive data. This saves the named files and two
 
 Use a loopback URL or a relative HTML file. The browser adapter needs Playwright, @playwright/test or playwright-core resolvable from the app or the skill, plus Chromium, Chrome or Edge. `FRONTEND_BROWSER` selects an executable. Get permission before installing anything or capturing sensitive screens.
 
-For a source-only comparison, omit the URL and pass files. CSS supports simple declarations and pixel min/max-width media queries. Static utility tokens on semantic HTML tags can be compared in HTML, JSX, TSX, Vue, Svelte and Astro. Dynamic classes, custom components and nested CSS need rendered capture or a written rule.
+For a source-only comparison, omit the URL and pass files. CSS supports simple declarations and pixel min/max-width media queries. Static utility tokens on semantic HTML tags can be compared in HTML, JSX, TSX, Vue, Svelte and Astro. In JSX and TSX the local Babel parser reads literal classes on native and custom components, literal arguments to common class helpers and static CVA variants. It keeps named slots and compound names separate. Conditional branches cannot teach a default. Unknown expressions, runtime overrides, generated styles and nested CSS need a browser check. Utility suggestions always require review.
 
 ## Review after the user edits
 
@@ -83,7 +97,15 @@ ui forget a31b92fd
 ui undo
 ```
 
-A repeated starting value is a prompt to check the context. `check --strict` exits 2 if it finds one. Other values and manual notes need human review. If a component intentionally differs, leave it alone.
+### Check what the browser painted
+
+```sh
+ui check forms --url http://localhost:5173/account --selector main --exclude ".danger" --strict
+```
+
+For simple CSS selectors the checker first looks for the exact selector. Failing that, it checks matching native elements inside the chosen scope. Results say `selector` or `element` and include the viewport, matches, repeated starting values and other values. CSS media rules apply only at matching widths. For source-to-browser comparisons you can exclude explicitly protected controls using `--exclude`. Check their intended appearance separately. Test intervening breakpoints and intentional variants yourself. The helper flags potential overflow, ambiguous ARIA references and some missing names. It cannot validate a complete interaction or accessibility flow.
+
+`check --strict` exits 2 for repeated starting values or reported browser issues, 3 for unresolved findings, no observed styles or an entirely unmatched set of stored rules, and 1 for command errors. Inspect warnings even on exit 0. A partial match cannot verify other controls.
 
 Each fresh screen gets one vote per rule. Negative feedback excludes that screen. Two distinct negative votes pause the rule when they outnumber positives. A later yes replaces the previous vote on that screen. A project choice takes priority over a personal choice on overlapping views. Add `--personal` to list, feedback, forget or undo to address the personal store. Undo restores the previous revision, including removals, for up to 20 changes per store.
 

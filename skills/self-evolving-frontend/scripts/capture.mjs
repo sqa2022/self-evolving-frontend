@@ -4,6 +4,7 @@ import { realpathSync, statSync, readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { observe } from './observe.mjs'
 import { inspect } from './inspect.mjs'
+import { measureCSS } from './proof.mjs'
 
 export function localFile(path) {
   const root = realpathSync('.')
@@ -86,9 +87,10 @@ export function address(input) {
   return url
 }
 
-export async function capture({ url, selector = 'body', theme = 'light' }) {
+export async function capture({ url, selector = 'body', theme = 'light', probes = [], exclude }) {
   const target = address(url)
-  const issues=[]
+  const issues = []
+  const evidence = []
   if (!['light', 'dark', 'both'].includes(theme)) throw Error('Use --theme light, dark or both.')
   const frames = {}
   const images = {}
@@ -129,7 +131,14 @@ export async function capture({ url, selector = 'body', theme = 'light' }) {
           if (!box || box.width * box.height > 8e6)
             throw Error('Choose a smaller visible region with --selector.')
           frames[key] = await root.evaluate(observe)
-          issues.push(...(await root.evaluate(inspect)).map(item=>({...item,frame:key})))
+          issues.push(...(await root.evaluate(inspect)).map((item) => ({ ...item, frame: key })))
+          if (probes.length)
+            evidence.push(
+              ...(await root.evaluate(measureCSS, { probes, exclude })).map((item) => ({
+                ...item,
+                frame: key
+              }))
+            )
           if (!frames[key].length) throw Error('No supported visible elements in ' + selector + ' at ' + key)
           images[key] = (await root.screenshot({ animations: 'disabled', type: 'png' })).toString('base64')
           const repeat = await root.evaluate(observe)
@@ -144,5 +153,5 @@ export async function capture({ url, selector = 'body', theme = 'light' }) {
   } finally {
     await browser.close()
   }
-  return { frames, images, issues }
+  return { frames, images, issues, evidence }
 }

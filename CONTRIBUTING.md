@@ -22,6 +22,10 @@ For changes to cross-project matching, install the pinned report generators with
 - [memory.mjs](skills/self-evolving-frontend/scripts/memory.mjs) handles scope and undo. Test new formats with a separate `FRONTEND_MEMORY_HOME`.
 - [demo](demo) uses the same detector as the installed skill. Run `npm run demo` for a local URL.
 
+Run `npm run field` for the two-session browser replay. `npm run components -- --download` fetches pinned public examples once. After that `npm run components` reads the local cache. See [the component checks](bench/COMPONENTS.md).
+
+When upgrading `@babel/parser` or esbuild, run `npm run parser` to regenerate the bundled parser from the lockfile. `npm run check` compares its contents with a fresh build. Keep its original MIT notice intact.
+
 The installed folder must work without this repository's node_modules for source-only tasks. Keep the two license copies identical.
 
 When reporting a bug, include the command, Node and browser versions, and the expected and actual rule. Recreate the problem with sample data. Keep draft files, private UI screenshots and local paths out of public issues.

@@ -11,7 +11,7 @@ import {
   helper
 } from '../skills/self-evolving-frontend/scripts/engine.mjs'
 import { Fixture, Icon, defaults, labels, examples } from './fixtures.jsx'
-import { SourceReview, SourcePane, sample, compareCSS } from './source.jsx'
+import { SourceReview, SourcePane, sample, compareCode } from './source.jsx'
 import { Studio } from './studio.jsx'
 
 // The new screen receives only inferred rules. It has no access to inspector values.
@@ -162,9 +162,11 @@ function ExportDialog({ dialog, rules }) {
 }
 
 function App() {
-  const [site, setSite] = useState(true)
-  const [topic, setTopic] = useState('tables')
-  const [sources, setSources] = useState(sample)
+  const [site, setSite] = useState(location.hash !== '#code')
+  const [topic, setTopic] = useState(location.hash === '#code' ? 'css' : 'tables')
+  const [snippets, setSnippets] = useState(sample)
+  const [language, setLanguage] = useState('React')
+  const sources = snippets[language]
   const custom = topic === 'css'
   const [values, setValues] = useState(defaults.tables)
   const [mode, setMode] = useState('edit')
@@ -183,7 +185,8 @@ function App() {
   const complete = mode === 'done'
   const visible = editing ? !!version : answer === version
   const edited = !custom && Object.keys(values).some((k) => values[k] !== defaults[topic][k])
-  const cssRules = custom ? compareCSS(sources).rules : []
+  const comparison = custom ? compareCode(sources, language) : null
+  const cssRules = comparison?.rules ?? []
   const retained = (custom ? cssRules : rules).filter((_, i) => !skip.includes(i))
   const accepted = complete && picked === answer
   const [first, second] = labels[topic] ?? []
@@ -257,7 +260,7 @@ function App() {
           </button>
           {['tables', 'forms', 'css'].map((t) => (
             <button key={t} aria-pressed={!site && topic === t} onClick={() => reset(t)}>
-              {{ tables: 'Tables', forms: 'Forms', css: 'Your CSS' }[t]}
+              {{ tables: 'Tables', forms: 'Forms', css: 'Your code' }[t]}
             </button>
           ))}
         </nav>
@@ -280,6 +283,8 @@ function App() {
               {custom ? (
                 <SourceReview
                   sources={sources}
+                  target={comparison.target}
+                  warnings={comparison.warnings}
                   rules={cssRules}
                   skip={skip}
                   setSkip={setSkip}
@@ -399,9 +404,14 @@ function App() {
             {custom ? (
               <SourcePane
                 sources={sources}
-                setSources={(next) => {
-                  setSources(next)
+                language={language}
+                setLanguage={(l) => {
+                  setLanguage(l)
                   setSkip([])
+                }}
+                setSources={(next, index) => {
+                  setSnippets({ ...snippets, [language]: next })
+                  if (index !== 2) setSkip([])
                 }}
               />
             ) : (

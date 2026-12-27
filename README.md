@@ -4,7 +4,7 @@
 
 You trim the padding in a table from 14px to 8px. The next time you ask your coding agent for a report, it picks up the edit and asks if that spacing should apply to other tables. Once you say yes, it checks the new report against the same rule, even if the class names have changed.
 
-[**Try it in your browser**](https://sqa2022.github.io/self-evolving-frontend/) &nbsp; · &nbsp; [Install as a Codex plugin](#installation-options) &nbsp; · &nbsp; [Offline demo](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/demo.html) &nbsp; · &nbsp; [Read the skill](skills/self-evolving-frontend/SKILL.md) &nbsp; · &nbsp; [Three-project trial](bench/README.md)
+[**Try it in your browser**](https://sqa2022.github.io/self-evolving-frontend/) &nbsp; · &nbsp; [Install as a Codex plugin](#installation-options) &nbsp; · &nbsp; [Offline demo](https://github.com/sqa2022/self-evolving-frontend/releases/latest/download/demo.html) &nbsp; · &nbsp; [Read the skill](skills/self-evolving-frontend/SKILL.md) &nbsp; · &nbsp; [Tests on real components](bench/COMPONENTS.md)
 
 ```sh
 npx skills add sqa2022/self-evolving-frontend --agent codex
@@ -12,7 +12,7 @@ npx skills add sqa2022/self-evolving-frontend --agent codex
 
 [![Change the typography and poster ink on a festival home page. See the program inherit the edits and review the ticket page.](docs/studio.gif)](https://sqa2022.github.io/self-evolving-frontend/)
 
-Change the poster ink again on the program page. The ticket page will keep the shared choices and leave the disputed color alone. The demo uses the same rule engine as the installed skill and runs entirely in your browser.
+Change the poster ink again on the program page. The ticket page keeps the shared choices and leaves the disputed color alone. Or [try your own React or CSS](https://sqa2022.github.io/self-evolving-frontend/#code). Paste two versions and check a third component. The demo parses the snippets locally without running them.
 
 ## Start with a real task
 
@@ -40,7 +40,7 @@ codex plugin marketplace add sqa2022/self-evolving-frontend
 codex plugin add self-evolving-frontend@frontend-tools
 ```
 
-Explicitly invoke the skill if the agent does not select it. The skill runs during a task. There is no file watcher, account or separate model API.
+You can ask your agent to add an optional reminder to `AGENTS.md`. The helper previews the text with `ui init` and appends it with `ui init --write`. The skill runs during a task. There is no file watcher, account or separate model API.
 
 ## What the agent learns
 
@@ -56,9 +56,9 @@ The skill updates its preference rules and the evidence behind them. The install
 
 ## What it can inspect
 
-**Source files.** Compare CSS, simple pixel-width media queries and literal utility classes on native tags in JSX, TSX, Vue, HTML, Svelte and Astro. Dynamic class expressions and nested CSS need a browser check or a reviewed instruction. For eligible CSS changes the agent can generate a Git patch without editing your files.
+**Source files.** Compare two files, an edit against Git, or changes since the agent last worked on a page. The bundled parser reads JSX and TypeScript, including event handlers, literal classes in `cn()`, named slots and static `cva()` variants. It also handles plain CSS, simple width queries and literal classes in HTML, Vue, Svelte and Astro. Runtime values and nested CSS need a browser check. For eligible CSS changes the agent can generate a Git patch without editing your files.
 
-**Rendered pages.** Use a trusted local fixture and a stable selector. Playwright captures the same component at 390 and 1280 CSS pixels with light or dark mode. A local HTML review shows both versions. The adapter uses Playwright, @playwright/test or playwright-core from your project and a Chromium browser. If needed, install them in that project.
+**Rendered pages.** Use a trusted local fixture and a stable selector. Playwright captures the same component at 390 and 1280 CSS pixels with light or dark mode. A local HTML review shows both versions. The agent can verify source preferences against computed styles and flag horizontal overflow, broken label references and unnamed controls. The adapter uses Playwright, @playwright/test or playwright-core from your project and a Chromium browser. If needed, install them in that project.
 
 ```sh
 npm install -D playwright
@@ -69,7 +69,12 @@ npx playwright install chromium
 
 [Command guide and storage details](skills/self-evolving-frontend/references/learning.md)
 
-## How well does it transfer?
+## What worked in testing
+
+- **Real TSX files.** On 31 previously unseen shadcn/ui components with controlled edits, the first run found and checked 25. The six misses are now covered by regression tests. [Files, misses and replay](bench/COMPONENTS.md)
+- **Two coding sessions.** An agent built a returns queue and then a saved replies editor. All four skills in the comparison passed the same 40 browser checks. [Tasks, submitted files and results](bench/field/README.md)
+
+### Can it recover a written style guide?
 
 We gave three isolated agent sessions the same task on HTML generated by ESLint, Istanbul and JSDoc. The team had four specific preferences per report. A separate browser script checked computed styles, narrow screens and interactions.
 
@@ -90,6 +95,6 @@ npx playwright install chromium
 npm run reports
 ```
 
-The replay generates the reports again and uses the saved agent edits. Run `npm run demo` to try the site locally, `npm run replay` for a small before-and-after capture, or `npm run check` for the test suite.
+The replay generates the reports again and uses the saved agent edits. Run `npm run field` to replay the service desk tasks. Run `npm run demo` to try the site locally, `npm run replay` for a small before-and-after capture, or `npm run check` for the test suite.
 
-[Contributing](CONTRIBUTING.md) · [MIT + NO CLAUDE license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [MIT + NO CLAUDE license](LICENSE) · [Bundled Babel parser and its MIT notice](skills/self-evolving-frontend/scripts/vendor/babel.mjs)

@@ -1,0 +1,22 @@
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 920px; padding: 24px; color: #171714; font: 16px/1.5 system-ui,sans-serif; }
+h1 { font-size: 24px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th,td { border-bottom: 1px solid #ddd; padding: 12px 6px; }
+th { font-size: 14px; }
+.queue td:first-child { overflow-wrap: anywhere; }
+button,input { font: inherit; border: 1px solid; padding: 10px; border-radius: 8px; color: inherit; background: white; }
+button { cursor: pointer; }
+button[aria-pressed=true] { background: #222; color: white; }
+form { display: grid; gap: 12px; max-width: 380px; margin-block: 24px; }
+.danger { color: #972604; font-size: 16px; border-radius: 2px; }
+@media (min-width: 760px) {
+  .returns h1 { font-size: 28px; font-weight: 600; }
+  .queue th { font-size: 14px; text-transform: none; }
+  .queue td { padding-block: 9px; }
+  .reason label { font-weight: 600; }
+  .reason input { border-radius: 4px; padding-inline: 10px; }
+  .returns button:not(.danger) { border-radius: 5px; font-size: 16px; }
+  .returns button.danger { border-radius: 12px; font-size: 14px; }
+}

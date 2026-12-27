@@ -14,8 +14,8 @@ const sessions = (paths) => db.read(location(paths), null)
 export function topics(paths) {
   return sessions(paths)?.entries.map((e) => e.topic) ?? []
 }
-function observe(sources,warnings=[]) {
-  const frames = sourceFrames(sources,warnings)
+function observe(sources, warnings = []) {
+  const frames = sourceFrames(sources, warnings)
   for (const group of Object.values(frames)) for (const item of group) delete item.locations
   return frames
 }
@@ -29,8 +29,8 @@ export function tracking(paths, state) {
 }
 
 function scan(entry) {
-  const warnings=[]
-  const current = observe(sourceFiles(entry.files),warnings)
+  const warnings = []
+  const current = observe(sourceFiles(entry.files), warnings)
   const changes = infer(entry.topic, entry.baseline, current)
   changes.warnings.push(...warnings)
   const candidates = changes.rules
@@ -51,8 +51,8 @@ export function handoff(paths, topic, origin, files, replace) {
   const index = store.entries.findIndex((e) => e.topic === topic && e.origin === origin)
   const sources = sourceFiles(files)
   files = Object.keys(sources)
-  const warnings=[]
-  const baseline = observe(sources,warnings)
+  const warnings = []
+  const baseline = observe(sources, warnings)
   if (!replace) {
     for (const existing of store.entries) {
       if (
@@ -84,18 +84,23 @@ export function handoff(paths, topic, origin, files, replace) {
 
 // A correction to a reused choice can be a local exception. Look up the
 // actual recommendation on the originating screen, not on the next one.
-function reversals(paths,candidate) {
-  const target=family(candidate.role)
-  const rules=db.recall(paths,candidate.topic,candidate.origin).filter(r=>
-    r.origin!==candidate.origin && r.property===candidate.property &&
-    (r.role===candidate.role || (target && family(r.role)===target)) &&
-    candidate.frames.every(f=>r.frames.includes(f)))
-  const project=rules.filter(r=>r.scope==='project')
-  const scoped=project.length?project:rules
-  const exact=scoped.filter(r=>r.role===candidate.role)
-  const pool=exact.length?exact:scoped
-  if(pool.some(r=>r.to!==candidate.from))return []
-  return pool.map(r=>({id:r.id,scope:r.scope}))
+function reversals(paths, candidate) {
+  const target = family(candidate.role)
+  const rules = db
+    .recall(paths, candidate.topic, candidate.origin)
+    .filter(
+      (r) =>
+        r.origin !== candidate.origin &&
+        r.property === candidate.property &&
+        (r.role === candidate.role || (target && family(r.role) === target)) &&
+        candidate.frames.every((f) => r.frames.includes(f))
+    )
+  const project = rules.filter((r) => r.scope === 'project')
+  const scoped = project.length ? project : rules
+  const exact = scoped.filter((r) => r.role === candidate.role)
+  const pool = exact.length ? exact : scoped
+  if (pool.some((r) => r.to !== candidate.from)) return []
+  return pool.map((r) => ({ id: r.id, scope: r.scope }))
 }
 
 export function brief(paths, topic, screen) {
@@ -107,9 +112,9 @@ export function brief(paths, topic, screen) {
     if (entry.topic !== topic) continue
     try {
       const result = scan(entry)
-      for(const candidate of result.candidates){
-        const replaces=reversals(paths,candidate)
-        pending.push(replaces.length?{...candidate,replaces}:candidate)
+      for (const candidate of result.candidates) {
+        const replaces = reversals(paths, candidate)
+        pending.push(replaces.length ? { ...candidate, replaces } : candidate)
       }
       warnings.push(...result.warnings.map((s) => entry.origin + ' · ' + s))
     } catch {
@@ -125,7 +130,8 @@ export function summary(data) {
     lines.push('Changes since handoff. Confirm authorship and reuse before saving.')
     for (const r of data.pending) {
       lines.push(`  ${r.id}  ${r.origin} · ${title(r)} [${r.frames.join(', ')}]`)
-      if(r.replaces)lines.push('    Changes a saved choice. Confirm a screen exception, a new default, or a one-off.')
+      if (r.replaces)
+        lines.push('    Changes a saved choice. Confirm a screen exception, a new default, or a one-off.')
     }
   }
   if (data.rules.length) lines.push('Approved for this task')
@@ -138,7 +144,7 @@ export function summary(data) {
   return [...lines, ...data.patterns.map(explainPattern), ...data.warnings].join('\n')
 }
 
-export function resolveChanges(paths, topic, ids, approve, context, reject=false) {
+export function resolveChanges(paths, topic, ids, approve, context, reject = false) {
   const store = sessions(paths)
   if (!store || !ids.length) throw Error('Run brief and select current handoff IDs.')
   const selected = []
@@ -159,15 +165,16 @@ export function resolveChanges(paths, topic, ids, approve, context, reject=false
     }
   }
   if (outstanding.size) throw Error('Unknown or stale edit. Run brief again and confirm the current change.')
-  if(reject) {
-    const feedback=selected.map(change=>({change,targets:reversals(paths,change)}))
-    if(feedback.some(({targets})=>!targets.length||targets.some(t=>t.scope!=='project')))
+  if (reject) {
+    const feedback = selected.map((change) => ({ change, targets: reversals(paths, change) }))
+    if (feedback.some(({ targets }) => !targets.length || targets.some((t) => t.scope !== 'project')))
       throw Error('Reject only an active project preference changed on another screen. Check brief again.')
-    db.update(paths,'project',rules=>{
-      for(const {change,targets} of feedback) for(const target of targets) {
-        const rule=rules.find(r=>r.id===target.id)
-        rule.feedback={...rule.feedback,[change.origin]:'no'}
-      }
+    db.update(paths, 'project', (rules) => {
+      for (const { change, targets } of feedback)
+        for (const target of targets) {
+          const rule = rules.find((r) => r.id === target.id)
+          rule.feedback = { ...rule.feedback, [change.origin]: 'no' }
+        }
     })
   }
   if (approve) db.update(paths, 'project', (rules) => db.learn(rules, selected))

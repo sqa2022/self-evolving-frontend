@@ -55,11 +55,20 @@ export function infer(topic, before, after) {
       for (const [property, from] of Object.entries(item.styles)) {
         // A new face often brings optical size, tracking and weight adjustments.
         // Report them together instead of teaching independent rules.
-        if (item.dependentType && pair.styles['font-family'] &&
-            item.styles['font-family'] !== pair.styles['font-family'] &&
-            ['font-weight','font-size','letter-spacing'].includes(property) &&
-            pair.styles[property] !== from) {
-          warnings.add('Review '+item.role+' typography with its new font in '+frame+'. Size, weight and tracking remain local.')
+        if (
+          item.dependentType &&
+          pair.styles['font-family'] &&
+          item.styles['font-family'] !== pair.styles['font-family'] &&
+          ['font-weight', 'font-size', 'letter-spacing'].includes(property) &&
+          pair.styles[property] !== from
+        ) {
+          warnings.add(
+            'Review ' +
+              item.role +
+              ' typography with its new font in ' +
+              frame +
+              '. Size, weight and tracking remain local.'
+          )
           continue
         }
         const role = target(item, property)
@@ -142,6 +151,9 @@ export function audit(rules, captures) {
 export function title(rule) {
   if (rule.note) return rule.note
   if (rule.property === helper) return 'Omit hints that only repeat a field label.'
+  if (rule.role.startsWith('Utility ') || rule.role.startsWith('CVA ')) {
+    return rule.role.replace(/^Utility /, '') + ' · ' + rule.from + ' → ' + rule.to
+  }
   return `${rule.role} · ${rule.property}  ${rule.from} → ${rule.to}`
 }
 

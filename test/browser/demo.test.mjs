@@ -117,7 +117,7 @@ test('the offline demo fits narrow and wide viewports', async (t) => {
   const { page, click } = await open(t)
   for (const width of [320, 375, 390, 768, 801, 924, 1080, 1280, 1920]) {
     await page.setViewportSize({ width, height: 820 })
-    for (const tab of ['Website', 'Tables', 'Forms', 'Your CSS']) {
+    for (const tab of ['Website', 'Tables', 'Forms', 'Your code']) {
       await click(tab)
       const sizes = await page.evaluate(() => [
         document.documentElement.scrollWidth,
@@ -159,10 +159,29 @@ test('three pages share only consistent decisions and preserve ticket interactio
   assert.doesNotMatch(text, /Georgia|background-color/)
 })
 
+test('the code playground checks the third component without running pasted JSX', async (t) => {
+  const { page, click } = await open(t, 390)
+  await click('Your code')
+  assert.equal(await page.getByRole('checkbox').count(), 2)
+  assert.match(await page.locator('.proposals').innerText(), /py-4 → py-2/)
+  await page.getByRole('checkbox', { name: /rounded/ }).uncheck()
+  await page
+    .getByLabel('Next component React')
+    .fill('throw Error("Do not run");\n<button onClick={f} className="py-4 rounded-xl"/>')
+  assert.match(await page.locator('.proposals').innerText(), /line 2/)
+  assert.doesNotMatch(await page.locator('.proposals').innerText(), /rounded/)
+  await page.getByLabel('Next component React').fill('<button disabled={busy} className="py-2"/>')
+  assert.match(await page.locator('.proposals').innerText(), /already matches/)
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await click('View SKILL.md')
+  assert.doesNotMatch(await page.locator('pre').innerText(), /rounded|onClick|Send invite|disabled/)
+})
+
 test('pasted CSS stays inert and exports only selected declarations', async (t) => {
   const { page, click } = await open(t)
-  await click('Your CSS')
-  await click('Clear both')
+  await click('Your code')
+  await click('CSS')
+  await click('Clear all')
   const snippet = '.thing { background:url(https://example.invalid/example); gap:4px; padding:18px }'
   await page.getByLabel('Before CSS').fill(snippet)
   await page.getByLabel('After CSS').fill(snippet.replace('4px', '8px').replace('18px', '12px'))

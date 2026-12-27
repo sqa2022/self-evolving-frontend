@@ -1,6 +1,6 @@
 {
   "name": "self-evolving-frontend",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "A frontend skill that learns from the edits you make after your coding agent finishes.",
@@ -13,11 +13,14 @@
     "test": "node --test test/*.test.mjs",
     "replay": "node tools/replay.mjs",
     "reports": "node bench/replay.mjs",
+    "field": "node bench/field/replay.mjs",
+    "components": "node bench/components.mjs",
+    "parser": "node tools/parser.mjs",
     "build": "node tools/build.mjs",
     "test:browser": "node --test test/browser/*.test.mjs",
     "demo": "node tools/build.mjs && node tools/serve.mjs",
     "ui": "node skills/self-evolving-frontend/scripts/ui.mjs",
-    "check": "npm test && npm run build && npm run test:browser"
+    "check": "node tools/parser.mjs --check && npm test && npm run build && npm run test:browser"
   },
   "devDependencies": {
     "@babel/parser": "7.29.21",

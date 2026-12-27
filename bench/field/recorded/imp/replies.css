@@ -1,0 +1,26 @@
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1060px;padding:22px;color:#191919;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:26px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+nav,form{display:grid;gap:12px;align-content:start;min-width:0}
+button,input{min-width:0;font:inherit;color:inherit;background:white;border:1px solid;padding:12px;border-radius:10px}
+button{cursor:pointer;overflow-wrap:anywhere}
+button:focus-visible,input:focus-visible{outline:2px solid #13227b;outline-offset:3px}
+nav button{text-align:left}
+nav button[aria-current=true]{background:#e7ecff;color:#13227b}
+button[role=switch]{font-size:15px;padding:10px 17px;border-radius:50px;background:#fff;color:#191919}
+button[role=switch][aria-checked=true]{color:white;background:#232323}
+output{min-height:1.5em}
+@media (hover:hover){
+  nav button:not([aria-current]):hover,button[type=submit]:hover{background:#f4f5fa}
+}
+@media (min-width:760px){
+  .replies h1{font-size:28px;font-weight:600}
+  .workspace label{font-weight:600}
+  .workspace input{padding-inline:10px;border-radius:4px}
+  .workspace button:not([role=switch]){border-radius:5px;font-size:16px}
+  .workspace button[role=switch]{border-radius:12px;font-size:14px}
+}
+@media (min-width:960px){
+  .workspace{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:36px}
+}

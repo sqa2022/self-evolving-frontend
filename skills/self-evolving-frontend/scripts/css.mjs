@@ -70,10 +70,18 @@ function declarations(body, name, text, offset) {
   // A shorthand and a longhand can override each other in either order.
   // Keep them out of patches until a browser resolves the cascade.
   for (const family of ['padding', 'margin', 'gap']) {
-    const mixed = [...seen].filter((key) => key === family || key.startsWith(family + '-') || key.endsWith('-' + family))
+    const mixed = [...seen].filter(
+      (key) => key === family || key.startsWith(family + '-') || key.endsWith('-' + family)
+    )
     if (mixed.length < 2) continue
-    const axisConflict = mixed.some(k => /-block|-inline/.test(k)) && mixed.some(k => /-top|-bottom|-left|-right/.test(k))
-    if (!mixed.includes(family) && !axisConflict && !mixed.some(k => mixed.some(other => other.startsWith(k + '-')))) continue
+    const axisConflict =
+      mixed.some((k) => /-block|-inline/.test(k)) && mixed.some((k) => /-top|-bottom|-left|-right/.test(k))
+    if (
+      !mixed.includes(family) &&
+      !axisConflict &&
+      !mixed.some((k) => mixed.some((other) => other.startsWith(k + '-')))
+    )
+      continue
     for (const key of mixed) {
       delete styles[key]
       delete locations[key]

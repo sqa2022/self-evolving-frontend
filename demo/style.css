@@ -422,6 +422,18 @@ tr:nth-child(even) .spark {
 }
 .code-stage .line {
   gap: 18px;
+  flex-wrap: wrap;
+}
+.proposals {
+  margin-top: 24px;
+  padding: 16px 0;
+  border-top: 2px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+.proposals p {
+  margin-top: 6px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 16px;
 }
 .code-stage .link {
   font-weight: 600;
@@ -452,7 +464,7 @@ tr:nth-child(even) .spark {
   border-top: 1px solid var(--line);
   width: 100%;
   flex: 1;
-  min-height: 215px;
+  min-height: 116px;
   padding: 12px 0 0;
   resize: vertical;
 }
